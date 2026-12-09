@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Stok hareketleri - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Stok hareketleri</h1>
+{% if perms.stok.add_stokhareketi %}
+<div class="dropdown"><button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">Yeni hareket</button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><a class="dropdown-item" href="{% url 'stok:hareket_ekle' 'GIRIS' %}">Giriş</a></li>
+    <li><a class="dropdown-item" href="{% url 'stok:hareket_ekle' 'CIKIS' %}">Çıkış</a></li>
+    <li><a class="dropdown-item" href="{% url 'stok:hareket_ekle' 'TRANSFER' %}">Transfer</a></li>
+    <li><a class="dropdown-item" href="{% url 'stok:hareket_ekle' 'FIRE' %}">Fire / İmha</a></li>
+    <li><a class="dropdown-item" href="{% url 'stok:sayim' %}">Sayım</a></li>
+  </ul></div>
+{% endif %}</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Malzeme, parti, belge no"></div>
+  <div class="col-md-2"><select class="form-select" name="tip"><option value="">Tüm tipler</option>
+    {% for v, l in tipler %}<option value="{{ v }}" {% if request.GET.tip == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="depo"><option value="">Tüm depolar</option>
+    {% for d in depolar %}<option value="{{ d.pk }}" {% if request.GET.depo == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.kod }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input class="form-control" type="date" name="baslangic" value="{{ request.GET.baslangic }}" title="Başlangıç"></div>
+  <div class="col-md-2"><input class="form-control" type="date" name="bitis" value="{{ request.GET.bitis }}" title="Bitiş"></div>
+  <div class="col-md-1"><button class="btn btn-outline-secondary w-100">Filtrele</button></div>
+</form>
+<div class="card">{% include "stok/_hareket_tablo.html" with hareketler=object_list %}</div>
+{% include "stok/_sayfalama.html" %}
+{% endblock %}

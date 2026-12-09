@@ -1,0 +1,4 @@
+.sidebar { width: 240px; min-height: 100vh; flex-shrink: 0; }
+.sidebar .nav-link:hover { background: rgba(255,255,255,.08); border-radius: .375rem; }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.kart-sayi { font-size: 1.8rem; font-weight: 600; }

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}SKT raporu - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Son kullanma tarihi yaklaşan partiler</h1>
+<form class="row g-2 mb-3"><div class="col-auto"><div class="input-group">
+  <input class="form-control" type="number" min="0" name="gun" value="{{ gun }}"><span class="input-group-text">gün içinde</span>
+  <button class="btn btn-outline-secondary">Göster</button></div></div></form>
+<div class="card">{% include "stok/_skt_tablo.html" %}</div>
+{% endblock %}

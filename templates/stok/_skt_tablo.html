@@ -1,0 +1,14 @@
+{% load humanize %}
+<table class="table table-sm mb-0">
+  <thead><tr><th>Malzeme</th><th>Parti</th><th>Depo</th><th>SKT</th><th class="num">Kalan gün</th><th class="num">Miktar</th></tr></thead>
+  <tbody>
+  {% for b in bakiyeler %}
+    <tr class="{% if b.parti.kalan_gun < 0 %}table-danger{% elif b.parti.kalan_gun <= 7 %}table-warning{% endif %}">
+      <td><a href="{{ b.malzeme.get_absolute_url }}">{{ b.malzeme.kod }}</a> {{ b.malzeme.ad }}</td>
+      <td>{{ b.parti.parti_no }}</td><td>{{ b.depo.kod }}</td>
+      <td>{{ b.parti.skt|date:"d.m.Y" }}</td>
+      <td class="num">{% if b.parti.kalan_gun < 0 %}<span class="badge bg-danger">Geçti</span>{% else %}{{ b.parti.kalan_gun }}{% endif %}</td>
+      <td class="num">{{ b.miktar|floatformat:"-3"|intcomma }} {{ b.malzeme.birim }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">SKT'si yaklaşan parti yok.</td></tr>{% endfor %}
+  </tbody>
+</table>

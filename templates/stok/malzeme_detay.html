@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ object.kod }} - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <h1 class="h3">{{ object.kod }} — {{ object.ad }} {% if not object.aktif %}<span class="badge bg-secondary">Pasif</span>{% endif %}</h1>
+  {% if perms.stok.change_malzeme %}<a class="btn btn-outline-primary" href="{% url 'stok:malzeme_duzenle' object.pk %}">Düzenle</a>{% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card"><div class="card-body small">
+    <div><b>Tip:</b> {{ object.get_tip_display }}</div>
+    <div><b>Kategori:</b> {{ object.kategori|default:"-" }}</div>
+    <div><b>Birim:</b> {{ object.birim.ad }}</div>
+    <div><b>Barkod:</b> {{ object.barkod|default:"-" }}</div>
+    <div><b>Raf ömrü:</b> {% if object.raf_omru_gun %}{{ object.raf_omru_gun }} gün{% else %}-{% endif %}</div>
+    <div><b>Saklama:</b> {{ object.saklama_kosulu|default:"-" }}</div>
+    <div><b>Alerjen:</b> {{ object.alerjen_bilgisi|default:"-" }}</div>
+    <div><b>Parti takibi:</b> {{ object.parti_takibi|yesno:"Evet,Hayır" }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted small">Toplam stok</div>
+    <div class="kart-sayi {% if object.min_stok and object.toplam_stok <= object.min_stok %}text-danger{% endif %}">{{ object.toplam_stok|floatformat:"-3"|intcomma }} {{ object.birim }}</div>
+    <div class="small text-muted">Minimum: {{ object.min_stok|floatformat:"-3"|intcomma }} {{ object.birim }}</div>
+  </div></div></div>
+</div>
+<div class="card mb-4"><div class="card-header">Depo / parti bazında stok</div>
+<table class="table table-sm mb-0"><thead><tr><th>Depo</th><th>Parti</th><th>Üretim</th><th>SKT</th><th class="num">Miktar</th></tr></thead><tbody>
+{% for b in bakiyeler %}<tr><td>{{ b.depo }}</td><td>{{ b.parti.parti_no|default:"-" }}</td><td>{{ b.parti.uretim_tarihi|date:"d.m.Y" }}</td><td>{{ b.parti.skt|date:"d.m.Y" }}</td><td class="num">{{ b.miktar|floatformat:"-3"|intcomma }} {{ object.birim }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">Stok yok.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card"><div class="card-header">Son 100 hareket</div>{% include "stok/_hareket_tablo.html" %}</div>
+{% endblock %}

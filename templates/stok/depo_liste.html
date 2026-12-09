@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Depolar - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Depolar</h1>
+  {% if perms.stok.add_depo %}<a class="btn btn-primary" href="{% url 'stok:depo_ekle' %}"><i class="bi bi-plus"></i> Yeni depo</a>{% endif %}</div>
+<div class="card"><table class="table table-hover mb-0">
+  <thead><tr><th>Kod</th><th>Ad</th><th>Tip</th><th>Sıcaklık</th><th class="num">Stoklu kalem</th><th>Durum</th><th></th></tr></thead>
+  <tbody>{% for d in object_list %}
+    <tr><td>{{ d.kod }}</td><td><a href="{% url 'stok:stok_durumu' %}?depo={{ d.pk }}">{{ d.ad }}</a></td><td>{{ d.get_tip_display }}</td>
+      <td>{% if d.sicaklik_min is not None or d.sicaklik_max is not None %}{{ d.sicaklik_min|default_if_none:"" }} / {{ d.sicaklik_max|default_if_none:"" }} °C{% endif %}</td>
+      <td class="num">{{ d.kalem_sayisi }}</td>
+      <td>{% if d.aktif %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+      <td>{% if perms.stok.change_depo %}<a href="{% url 'stok:depo_duzenle' d.pk %}">Düzenle</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">Henüz depo tanımlanmadı.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% load humanize %}
+<div class="table-responsive">
+<table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Tarih</th><th>Tip</th><th>Malzeme</th><th>Parti</th><th>Kaynak</th><th>Hedef</th><th class="num">Miktar</th><th>Belge</th><th>Kaydeden</th></tr></thead>
+  <tbody>
+  {% for h in hareketler %}
+    <tr>
+      <td>{{ h.tarih|date:"d.m.Y H:i" }}</td>
+      <td><span class="badge {% if h.tip == 'GIRIS' or h.tip == 'SAYIM_FAZLA' %}bg-success{% elif h.tip == 'TRANSFER' %}bg-info{% elif h.tip == 'FIRE' %}bg-danger{% else %}bg-primary{% endif %}">{{ h.get_tip_display }}</span></td>
+      <td><a href="{{ h.malzeme.get_absolute_url }}">{{ h.malzeme.kod }}</a> {{ h.malzeme.ad }}</td>
+      <td>{{ h.parti.parti_no|default:"-" }}</td>
+      <td>{{ h.kaynak_depo.kod|default:"-" }}</td><td>{{ h.hedef_depo.kod|default:"-" }}</td>
+      <td class="num">{{ h.miktar|floatformat:"-3"|intcomma }} {{ h.malzeme.birim }}</td>
+      <td>{{ h.belge_no }}</td><td>{{ h.kullanici|default:"-" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Hareket yok.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>

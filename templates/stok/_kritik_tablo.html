@@ -1,0 +1,11 @@
+{% load humanize %}
+<table class="table table-sm mb-0">
+  <thead><tr><th>Malzeme</th><th class="num">Mevcut</th><th class="num">Min.</th></tr></thead>
+  <tbody>
+  {% for k in kritikler %}
+    <tr><td><a href="{{ k.malzeme.get_absolute_url }}">{{ k.malzeme }}</a></td>
+      <td class="num text-danger">{{ k.toplam|floatformat:"-3"|intcomma }} {{ k.malzeme.birim }}</td>
+      <td class="num">{{ k.malzeme.min_stok|floatformat:"-3"|intcomma }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="text-muted">Kritik seviyede malzeme yok.</td></tr>{% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Malzemeler - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Malzemeler</h1>
+  {% if perms.stok.add_malzeme %}<a class="btn btn-primary" href="{% url 'stok:malzeme_ekle' %}"><i class="bi bi-plus"></i> Yeni malzeme</a>{% endif %}</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-4"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Kod, ad veya barkod"></div>
+  <div class="col-md-3"><select class="form-select" name="tip"><option value="">Tüm tipler</option>
+    {% for v, l in tipler %}<option value="{{ v }}" {% if request.GET.tip == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 form-check mt-2 ms-2"><input class="form-check-input" type="checkbox" name="pasif" value="1" id="pasif" {% if request.GET.pasif == '1' %}checked{% endif %}><label class="form-check-label" for="pasif">Pasifler dahil</label></div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary">Filtrele</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Kod</th><th>Ad</th><th>Tip</th><th>Kategori</th><th class="num">Toplam stok</th><th class="num">Min.</th><th>Raf ömrü</th><th></th></tr></thead>
+  <tbody>{% for m in object_list %}
+    <tr class="{% if not m.aktif %}text-muted{% endif %}"><td>{{ m.kod }}</td><td><a href="{{ m.get_absolute_url }}">{{ m.ad }}</a></td>
+      <td>{{ m.get_tip_display }}</td><td>{{ m.kategori|default:"-" }}</td>
+      <td class="num {% if m.min_stok and m.toplam|default:0 <= m.min_stok %}text-danger fw-semibold{% endif %}">{{ m.toplam|default:0|floatformat:"-3"|intcomma }} {{ m.birim }}</td>
+      <td class="num">{{ m.min_stok|floatformat:"-3"|intcomma }}</td>
+      <td>{% if m.raf_omru_gun %}{{ m.raf_omru_gun }} gün{% endif %}</td>
+      <td>{% if perms.stok.change_malzeme %}<a href="{% url 'stok:malzeme_duzenle' m.pk %}">Düzenle</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Malzeme bulunamadı.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "stok/_sayfalama.html" %}
+{% endblock %}

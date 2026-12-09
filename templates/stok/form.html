@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<div class="card"><div class="card-body">
+<form method="post">{% csrf_token %}
+  {% include "_form_alanlari.html" %}
+  <div class="mt-4"><button class="btn btn-primary">Kaydet</button>
+    <a class="btn btn-link" href="javascript:history.back()">Vazgeç</a></div>
+</form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<div class="card"><div class="card-body">
+<form method="post" id="hareket-form">{% csrf_token %}
+  {% include "_form_alanlari.html" %}
+  <div id="parti-bilgi" class="form-text mt-2"></div>
+  <div class="mt-4">
+    <button class="btn btn-primary">Kaydet</button>
+    {% if tip %}<button class="btn btn-outline-primary" name="devam" value="1">Kaydet ve yeni</button>{% endif %}
+    <a class="btn btn-link" href="{% url 'stok:hareket_liste' %}">Vazgeç</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const malzeme = document.getElementById("id_malzeme");
+  const parti = document.getElementById("id_parti");
+  // Sayımda "depo", diğerlerinde çıkış yapılan "kaynak_depo"
+  const depo = document.getElementById("id_kaynak_depo") || document.getElementById("id_depo");
+  const sayim = !!document.getElementById("id_depo");
+  const bilgi = document.getElementById("parti-bilgi");
+  const partiNo = document.getElementById("id_parti_no");
+  if (!malzeme) return;
+
+  let istekNo = 0;
+  async function yukle() {
+    if (!malzeme.value) return;
+    const benim = ++istekNo;
+    if (parti && !sayim && depo && !depo.value) {
+      parti.innerHTML = '<option value="">Önce kaynak depoyu seçin</option>';
+      return;
+    }
+    const p = new URLSearchParams({ malzeme: malzeme.value });
+    if (depo && depo.value) p.set("depo", depo.value);
+    if (sayim) p.set("tum", "1");
+    const r = await fetch("{% url 'stok:api_partiler' %}?" + p);
+    if (!r.ok) return;
+    const veri = await r.json();
+    if (benim !== istekNo) return; // daha yeni bir istek var, eski yanıtı yok say
+    bilgi.textContent = "Birim: " + veri.birim + (veri.parti_takibi ? "" : " · Bu malzeme parti takipsiz.");
+    const partiAlani = document.getElementById("alan-parti");
+    const partiNoAlani = document.getElementById("alan-parti_no");
+    if (partiAlani) partiAlani.style.display = veri.parti_takibi ? "" : "none";
+    if (partiNoAlani) partiNoAlani.style.display = veri.parti_takibi ? "" : "none";
+    if (!parti) return;
+    const secili = parti.value;
+    parti.innerHTML = '<option value="">---------</option>';
+    veri.partiler.forEach(function (x, i) {
+      const o = new Option(x.etiket + (i === 0 && !sayim ? "  ← FEFO önerisi" : ""), x.id);
+      if (String(x.id) === secili) o.selected = true;
+      parti.add(o);
+    });
+    if (!secili && veri.partiler.length && !sayim) parti.selectedIndex = 1;
+    if (!veri.partiler.length && depo && depo.value && !sayim)
+      bilgi.textContent += " · Seçilen depoda bu malzemeden stok yok.";
+  }
+  malzeme.addEventListener("change", yukle);
+  if (depo) depo.addEventListener("change", yukle);
+  if (partiNo) partiNo.setAttribute("autocomplete", "off");
+  yukle();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Panel - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Panel</h1>
+{% if perms.stok.view_stokbakiye %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted small">Aktif malzeme</div><div class="kart-sayi">{{ malzeme_sayisi }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <div class="text-muted small">Aktif depo</div><div class="kart-sayi">{{ depo_sayisi }}</div></div></div></div>
+  <div class="col-md-3"><div class="card border-danger"><div class="card-body">
+    <div class="text-muted small">Kritik stok</div><div class="kart-sayi text-danger">{{ kritikler|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card border-warning"><div class="card-body">
+    <div class="text-muted small">SKT ≤ {{ skt_uyari_gun }} gün (parti)</div><div class="kart-sayi text-warning">{{ skt_yaklasanlar|length }}</div></div></div></div>
+</div>
+{% if perms.stok.add_stokhareketi %}
+<div class="mb-4 d-flex flex-wrap gap-2">
+  <a class="btn btn-success" href="{% url 'stok:hareket_ekle' 'GIRIS' %}"><i class="bi bi-box-arrow-in-down"></i> Stok girişi</a>
+  <a class="btn btn-primary" href="{% url 'stok:hareket_ekle' 'CIKIS' %}"><i class="bi bi-box-arrow-up"></i> Stok çıkışı</a>
+  <a class="btn btn-info" href="{% url 'stok:hareket_ekle' 'TRANSFER' %}"><i class="bi bi-arrow-left-right"></i> Transfer</a>
+  <a class="btn btn-outline-danger" href="{% url 'stok:hareket_ekle' 'FIRE' %}"><i class="bi bi-trash"></i> Fire</a>
+  <a class="btn btn-outline-secondary" href="{% url 'stok:sayim' %}"><i class="bi bi-clipboard-check"></i> Sayım</a>
+</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">Kritik stoklar <a class="float-end small" href="{% url 'stok:kritik_stok' %}">Tümü</a></div>
+      {% include "stok/_kritik_tablo.html" %}</div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header">SKT'si yaklaşan partiler <a class="float-end small" href="{% url 'stok:skt_raporu' %}">Tümü</a></div>
+      {% include "stok/_skt_tablo.html" with bakiyeler=skt_yaklasanlar %}</div>
+  </div>
+  <div class="col-12">
+    <div class="card"><div class="card-header">Son hareketler <a class="float-end small" href="{% url 'stok:hareket_liste' %}">Tümü</a></div>
+      {% include "stok/_hareket_tablo.html" with hareketler=son_hareketler %}</div>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">Hoş geldiniz. Erişim yetkiniz olan modüller sol menüde listelenir.</p>
+{% endif %}
+{% endblock %}

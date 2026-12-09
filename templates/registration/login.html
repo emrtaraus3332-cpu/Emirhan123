@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Giriş - Gıda ERP{% endblock %}
+{% block anonim %}
+<div class="row justify-content-center">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4 text-center"><i class="bi bi-buildings"></i> Gıda ERP</h1>
+        {% if form.errors %}<div class="alert alert-danger">Kullanıcı adı veya şifre hatalı.</div>{% endif %}
+        <form method="post">{% csrf_token %}
+          <div class="mb-3"><label class="form-label">Kullanıcı adı</label>
+            <input name="username" class="form-control" autofocus required></div>
+          <div class="mb-3"><label class="form-label">Şifre</label>
+            <input name="password" type="password" class="form-control" required></div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="btn btn-primary w-100">Giriş yap</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Stok durumu - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Stok durumu</h1>
+  <a class="btn btn-outline-success" href="{% url 'stok:stok_durumu_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv"></i> Excel'e aktar (CSV)</a></div>
+<form class="row g-2 mb-3">
+  <div class="col-md-4"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Malzeme kodu/adı, parti no"></div>
+  <div class="col-md-3"><select class="form-select" name="depo"><option value="">Tüm depolar</option>
+    {% for d in depolar %}<option value="{{ d.pk }}" {% if request.GET.depo == d.pk|stringformat:"s" %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select class="form-select" name="tip"><option value="">Tüm malzeme tipleri</option>
+    {% for v, l in tipler %}<option value="{{ v }}" {% if request.GET.tip == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary w-100">Filtrele</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Malzeme</th><th>Tip</th><th>Depo</th><th>Parti</th><th>SKT</th><th class="num">Miktar</th></tr></thead>
+  <tbody>{% for b in bakiyeler %}
+    <tr class="{% if b.parti.skt and b.parti.kalan_gun < 0 %}table-danger{% elif b.parti.skt and b.parti.kalan_gun <= skt_uyari_gun %}table-warning{% endif %}">
+      <td><a href="{{ b.malzeme.get_absolute_url }}">{{ b.malzeme.kod }}</a> {{ b.malzeme.ad }}</td>
+      <td>{{ b.malzeme.get_tip_display }}</td><td>{{ b.depo.kod }}</td>
+      <td>{{ b.parti.parti_no|default:"-" }}</td><td>{{ b.parti.skt|date:"d.m.Y" }}</td>
+      <td class="num">{{ b.miktar|floatformat:"-3"|intcomma }} {{ b.malzeme.birim }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Stok kaydı yok.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
