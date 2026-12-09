@@ -101,10 +101,22 @@ class Malzeme(models.Model):
     kategori = models.ForeignKey(
         Kategori, verbose_name="Kategori", null=True, blank=True, on_delete=models.PROTECT
     )
-    birim = models.ForeignKey(Birim, verbose_name="Birim", on_delete=models.PROTECT)
+    birim = models.ForeignKey(
+        Birim,
+        verbose_name="Ana birim (stok birimi)",
+        on_delete=models.PROTECT,
+        help_text="Stok bu birimde tutulur. Koli, adet gibi diğer birimler dönüşüm olarak eklenir.",
+    )
     barkod = models.CharField("Barkod", max_length=50, blank=True)
     min_stok = models.DecimalField(
         "Minimum stok (kritik seviye)", default=Decimal("0"), **MIKTAR_ALANI
+    )
+    hedef_stok = models.DecimalField(
+        "Hedef stok",
+        null=True,
+        blank=True,
+        help_text="Sipariş önerisinde ulaşılacak seviye. Boşsa minimum stok kullanılır.",
+        **MIKTAR_ALANI,
     )
     raf_omru_gun = models.PositiveIntegerField(
         "Raf ömrü (gün)", null=True, blank=True, help_text="Boş bırakılırsa SKT elle girilir."
@@ -115,6 +127,19 @@ class Malzeme(models.Model):
     alerjen_bilgisi = models.CharField("Alerjen bilgisi", max_length=255, blank=True)
     parti_takibi = models.BooleanField(
         "Parti/Lot takibi", default=True, help_text="Gıda izlenebilirliği için önerilir."
+    )
+    giris_kontrolu = models.BooleanField(
+        "Giriş kalite kontrolü",
+        default=True,
+        help_text="İşaretliyse mal kabulde karantinaya alınır, kalite onayından sonra depoya geçer.",
+    )
+    varsayilan_depo = models.ForeignKey(
+        "Depo",
+        verbose_name="Varsayılan depo",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
     )
     aktif = models.BooleanField("Aktif", default=True)
     olusturma = models.DateTimeField(auto_now_add=True)
@@ -134,6 +159,35 @@ class Malzeme(models.Model):
     def toplam_stok(self):
         toplam = self.bakiyeler.aggregate(t=models.Sum("miktar"))["t"]
         return toplam or Decimal("0")
+
+
+class MalzemeBirimi(models.Model):
+    """Alternatif birim dönüşümü: 1 [birim] = katsayi x [malzeme ana birimi].
+
+    Örn. ana birim ADET, 1 KOLI = 24 ADET.
+    """
+
+    malzeme = models.ForeignKey(Malzeme, on_delete=models.CASCADE, related_name="birimler")
+    birim = models.ForeignKey(Birim, verbose_name="Birim", on_delete=models.PROTECT)
+    katsayi = models.DecimalField(
+        "Ana birim karşılığı", max_digits=14, decimal_places=6,
+        help_text="1 bu birim kaç ana birim eder?",
+    )
+
+    class Meta:
+        verbose_name = "Malzeme birim dönüşümü"
+        verbose_name_plural = "Malzeme birim dönüşümleri"
+        constraints = [
+            models.UniqueConstraint(fields=["malzeme", "birim"], name="malzeme_birim_benzersiz"),
+            models.CheckConstraint(condition=models.Q(katsayi__gt=0), name="katsayi_pozitif"),
+        ]
+
+    def __str__(self):
+        return f"1 {self.birim} = {self.katsayi.normalize():f} {self.malzeme.birim}"
+
+    def clean(self):
+        if self.malzeme_id and self.birim_id and self.birim_id == self.malzeme.birim_id:
+            raise ValidationError("Ana birim ayrıca dönüşüm olarak eklenemez.")
 
 
 class Parti(models.Model):

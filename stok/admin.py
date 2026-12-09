@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Birim, Depo, Kategori, Malzeme, Parti, StokBakiye, StokHareketi
+from .models import Birim, Depo, Kategori, Malzeme, MalzemeBirimi, Parti, StokBakiye, StokHareketi
 
 
 @admin.register(Birim)
@@ -21,8 +21,14 @@ class DepoAdmin(admin.ModelAdmin):
     search_fields = ["kod", "ad"]
 
 
+class MalzemeBirimiInline(admin.TabularInline):
+    model = MalzemeBirimi
+    extra = 1
+
+
 @admin.register(Malzeme)
 class MalzemeAdmin(admin.ModelAdmin):
+    inlines = [MalzemeBirimiInline]
     list_display = ["kod", "ad", "tip", "kategori", "birim", "min_stok", "parti_takibi", "aktif"]
     list_filter = ["tip", "kategori", "parti_takibi", "aktif"]
     search_fields = ["kod", "ad", "barkod"]

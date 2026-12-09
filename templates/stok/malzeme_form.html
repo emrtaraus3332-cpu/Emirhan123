@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<form method="post">{% csrf_token %}
+<div class="card mb-4"><div class="card-body">
+  {% include "_form_alanlari.html" %}
+</div></div>
+<div class="card mb-4">
+  <div class="card-header">Alternatif birimler</div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">Stok ana birimde tutulur. Örnek: ana birim <b>ADET</b> ise “KOLI = 24” yazın; giriş/çıkışta koli seçildiğinde otomatik 24 adete çevrilir.</p>
+    {{ birim_formset.management_form }}
+    {% for e in birim_formset.non_form_errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Birim</th><th>1 birim = ? ana birim</th><th>Sil</th></tr></thead>
+      <tbody>
+      {% for f in birim_formset %}
+        <tr>
+          <td>{{ f.id }}{{ f.birim }}{% for e in f.birim.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+          <td>{{ f.katsayi }}{% for e in f.katsayi.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+          <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<button class="btn btn-primary">Kaydet</button>
+<a class="btn btn-link" href="javascript:history.back()">Vazgeç</a>
+</form>
+{% endblock %}

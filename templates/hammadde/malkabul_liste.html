@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Mal kabul - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Mal kabul</h1>
+  {% if perms.hammadde.add_malkabul %}<a class="btn btn-outline-primary" href="{% url 'hammadde:malkabul_ekle' %}"><i class="bi bi-plus"></i> Siparişsiz mal kabul</a>{% endif %}</div>
+<p class="small text-muted">Siparişe bağlı kabul için sipariş detayındaki “Mal kabul yap” düğmesini kullanın.</p>
+<form class="row g-2 mb-3"><div class="col-md-4"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Kabul no, irsaliye, tedarikçi, lot"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Ara</button></div></form>
+<div class="card"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Kabul no</th><th>Tarih</th><th>Tedarikçi</th><th>Sipariş</th><th>İrsaliye</th><th>Araç</th><th class="num">Satır</th><th>Kalite</th></tr></thead>
+  <tbody>{% for k in object_list %}
+    <tr><td><a href="{{ k.get_absolute_url }}">{{ k.kabul_no }}</a></td><td>{{ k.tarih|date:"d.m.Y H:i" }}</td><td>{{ k.tedarikci.unvan }}</td>
+      <td>{% if k.siparis %}<a href="{{ k.siparis.get_absolute_url }}">{{ k.siparis.siparis_no }}</a>{% else %}-{% endif %}</td>
+      <td>{{ k.irsaliye_no }}</td><td>{{ k.arac_plaka }}{% if k.arac_sicaklik is not None %} ({{ k.arac_sicaklik }} °C){% endif %}</td>
+      <td class="num">{{ k.satir_sayisi }}</td>
+      <td>{% if k.bekleyen %}<span class="badge bg-warning text-dark">{{ k.bekleyen }} bekliyor</span>{% else %}<span class="badge bg-success">Tamam</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Kayıt yok.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "stok/_sayfalama.html" %}
+{% endblock %}

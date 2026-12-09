@@ -22,15 +22,9 @@
           <li><span class="nav-link text-secondary"><i class="bi bi-{{ m.ikon }}"></i> {{ m.ad }} <span class="badge bg-secondary">yakında</span></span></li>
         {% else %}
           <li><a class="nav-link text-white" href="{% url m.url %}"><i class="bi bi-{{ m.ikon }}"></i> {{ m.ad }}</a></li>
-          {% if m.url == 'stok:stok_durumu' %}
+          {% if m.alt %}
           <ul class="nav flex-column ms-3 small">
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:stok_durumu' %}">Stok durumu</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:hareket_liste' %}">Hareketler</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:malzeme_liste' %}">Malzemeler</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:depo_liste' %}">Depolar</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:sayim' %}">Sayım</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:skt_raporu' %}">SKT raporu</a></li>
-            <li><a class="nav-link text-white-50 py-1" href="{% url 'stok:kritik_stok' %}">Kritik stok</a></li>
+            {% for ad, url in m.alt %}<li><a class="nav-link text-white-50 py-1" href="{% url url %}">{{ ad }}</a></li>{% endfor %}
           </ul>
           {% endif %}
         {% endif %}
@@ -58,6 +52,7 @@
   <main class="container py-5">{% block anonim %}{% endblock %}</main>
 {% endif %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/formset.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

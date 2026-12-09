@@ -1,0 +1,1 @@
+<span class="badge {% if r.kalite_durumu == 'BEKLIYOR' %}bg-warning text-dark{% elif r.kalite_durumu == 'ONAYLANDI' %}bg-success{% elif r.kalite_durumu == 'KISMI_RED' %}bg-info text-dark{% else %}bg-danger{% endif %}">{{ r.get_kalite_durumu_display }}</span>

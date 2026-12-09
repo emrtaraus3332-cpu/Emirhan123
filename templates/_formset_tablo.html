@@ -1,0 +1,30 @@
+{% comment %}Satır eklenebilir formset tablosu. Kullanım: include with formset=... onek="satir"{% endcomment %}
+{{ formset.management_form }}
+{% for e in formset.non_form_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+<div class="table-responsive">
+<table class="table table-sm align-top mb-2 formset-tablo" data-prefix="{{ formset.prefix }}">
+  <thead><tr>
+    {% for field in formset.empty_form.visible_fields %}{% if field.name != "DELETE" %}<th class="small">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</th>{% endif %}{% endfor %}
+    {% if formset.can_delete %}<th class="small">Sil</th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% for f in formset %}
+    <tr>
+      {% for field in f.visible_fields %}{% if field.name != "DELETE" %}
+        <td>{% if forloop.first %}{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ field }}
+          {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+      {% endif %}{% endfor %}
+      {% if formset.can_delete %}<td>{{ f.DELETE }}</td>{% endif %}
+    </tr>
+    {% if f.non_field_errors %}<tr><td colspan="20" class="text-danger small">{% for e in f.non_field_errors %}{{ e }} {% endfor %}</td></tr>{% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<template id="bos-{{ formset.prefix }}"><tr>
+  {% for field in formset.empty_form.visible_fields %}{% if field.name != "DELETE" %}
+    <td>{% if forloop.first %}{% for h in formset.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ field }}</td>
+  {% endif %}{% endfor %}
+  {% if formset.can_delete %}<td>{{ formset.empty_form.DELETE }}</td>{% endif %}
+</tr></template>
+<button type="button" class="btn btn-sm btn-outline-secondary satir-ekle" data-prefix="{{ formset.prefix }}"><i class="bi bi-plus"></i> Satır ekle</button>

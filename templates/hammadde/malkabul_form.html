@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<form method="post">{% csrf_token %}
+{% if siparis %}<input type="hidden" name="siparis" value="{{ siparis.pk }}">{% endif %}
+<div class="card mb-4"><div class="card-body">{% include "_form_alanlari.html" %}</div></div>
+<div class="card mb-4"><div class="card-header">Gelen malzemeler</div><div class="card-body">
+  <p class="small text-muted mb-2">
+    Kalite kontrolü gereken malzemeler <b>karantina alanına</b> girer; kalite onayından sonra hedef depoya aktarılır.
+    Hedef depo boşsa malzemenin varsayılan deposu kullanılır. SKT boşsa raf ömründen hesaplanır.
+    {% if siparis %}Satırlar siparişteki kalan miktarlarla dolduruldu; gelen miktara göre düzeltin, gelmeyen satırı silin.{% endif %}
+  </p>
+  {% include "_formset_tablo.html" %}
+</div></div>
+<button class="btn btn-primary">Mal kabulü kaydet</button> <a class="btn btn-link" href="javascript:history.back()">Vazgeç</a>
+</form>
+{% endblock %}

@@ -12,9 +12,38 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
-from .models import Depo, Malzeme, Parti, StokBakiye, StokHareketi
+from .models import Depo, Malzeme, MalzemeBirimi, Parti, StokBakiye, StokHareketi
 
 Tip = StokHareketi.Tip
+
+
+MIKTAR_HASSASIYET = Decimal("0.001")
+
+
+def sade_miktar(miktar: Decimal) -> Decimal:
+    """Gereksiz ondalık sıfırları atar (300.000 -> 300, 12.500 -> 12.5); bilimsel gösterime düşmez."""
+    if miktar == miktar.to_integral_value():
+        return miktar.quantize(Decimal("1"))
+    return miktar.normalize()
+
+
+def kullanilabilir_birimler(malzeme):
+    """[(birim, katsayi)] — ana birim katsayı 1 ile ilk sırada."""
+    sonuc = [(malzeme.birim, Decimal("1"))]
+    for mb in malzeme.birimler.select_related("birim").order_by("katsayi"):
+        sonuc.append((mb.birim, mb.katsayi))
+    return sonuc
+
+
+def ana_birime_cevir(malzeme, miktar, birim=None) -> Decimal:
+    """Verilen birimdeki miktarı malzemenin ana (stok) birimine çevirir."""
+    miktar = Decimal(miktar)
+    if birim is None or birim.pk == malzeme.birim_id:
+        return miktar
+    mb = MalzemeBirimi.objects.filter(malzeme=malzeme, birim=birim).first()
+    if mb is None:
+        raise ValidationError(f"{malzeme.kod} için {birim} birimi tanımlı değil.")
+    return (miktar * mb.katsayi).quantize(MIKTAR_HASSASIYET)
 
 
 def _bakiye_kilitle(malzeme, parti, depo):

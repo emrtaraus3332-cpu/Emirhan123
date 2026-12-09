@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Hammadde ihtiyaç planı - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-2"><h1 class="h3">Hammadde & ambalaj ihtiyaç planı</h1>
+  <a class="btn btn-outline-secondary btn-sm align-self-center" href="?{% if not tumu %}tumu=1{% endif %}">{% if tumu %}Yalnızca ihtiyaç olanlar{% else %}Tüm malzemeleri göster{% endif %}</a></div>
+<p class="small text-muted">Beklenen = kullanılabilir stok + karantinada (kalite onayı bekleyen) + açık siparişte kalan. Beklenen, minimum stok seviyesine eşit veya altındaysa hedef stoka tamamlayacak miktar önerilir. Miktarları düzenleyip seçtiklerinizden tercihli tedarikçiye göre <b>taslak sipariş</b> oluşturabilirsiniz.</p>
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+  <thead><tr><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.sec').forEach(c=>c.checked=this.checked)"></th>
+    <th>Malzeme</th><th class="num">Kullanılabilir</th><th class="num">Karantinada</th><th class="num">Açık sipariş</th><th class="num">Beklenen</th><th class="num">Min. / Hedef</th>
+    <th>Tedarikçi</th><th>Tahmini teslim</th><th style="width:150px">Sipariş miktarı</th></tr></thead>
+  <tbody>{% for r in plan %}
+    <tr class="{% if r.ihtiyac %}table-warning{% endif %}">
+      <td><input type="checkbox" class="form-check-input sec" name="sec" value="{{ r.malzeme.pk }}" {% if r.oneri and r.tedarikci_malzeme %}checked{% endif %}></td>
+      <td><a href="{{ r.malzeme.get_absolute_url }}">{{ r.malzeme }}</a>{% for n in r.notlar %}<div class="small text-danger">{{ n }}</div>{% endfor %}</td>
+      <td class="num">{{ r.kullanilabilir|floatformat:"-3"|intcomma }}</td>
+      <td class="num">{{ r.karantinada|floatformat:"-3"|intcomma }}</td>
+      <td class="num">{{ r.acik_siparis|floatformat:"-3"|intcomma }}</td>
+      <td class="num fw-semibold">{{ r.beklenen|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</td>
+      <td class="num">{{ r.malzeme.min_stok|floatformat:"-3"|intcomma }} / {{ r.malzeme.hedef_stok|floatformat:"-3"|intcomma|default:"-" }}</td>
+      <td>{% if r.tedarikci_malzeme %}<a href="{{ r.tedarikci_malzeme.tedarikci.get_absolute_url }}">{{ r.tedarikci_malzeme.tedarikci.unvan }}</a>{% else %}-{% endif %}</td>
+      <td>{{ r.tahmini_teslim|date:"d.m.Y" }}{% if r.tedarikci_malzeme %} <span class="small text-muted">({{ r.tedarikci_malzeme.tedarik_suresi_gun }} gün)</span>{% endif %}</td>
+      <td><div class="input-group input-group-sm"><input class="form-control text-end" name="miktar_{{ r.malzeme.pk }}" value="{{ r.oneri|floatformat:'-3' }}"><span class="input-group-text">{{ r.malzeme.birim }}</span></div></td>
+    </tr>
+  {% empty %}<tr><td colspan="10" class="text-muted">Şu anda satın alma ihtiyacı yok.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if plan and perms.hammadde.add_satinalmasiparisi %}<button class="btn btn-primary">Seçilenlerden taslak sipariş oluştur</button>{% endif %}
+</form>
+{% endblock %}

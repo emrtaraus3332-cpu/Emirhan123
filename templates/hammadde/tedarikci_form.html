@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<form method="post">{% csrf_token %}
+<div class="card mb-4"><div class="card-body">{% include "_form_alanlari.html" %}</div></div>
+<div class="card mb-4"><div class="card-header">Tedarik edilen malzemeler</div><div class="card-body">
+  <p class="small text-muted">Tedarik süresi ve “tercihli” işareti ihtiyaç planında sipariş önerisi için kullanılır. Fiyat malzemenin ana birimi içindir.</p>
+  {% include "_formset_tablo.html" %}
+</div></div>
+<button class="btn btn-primary">Kaydet</button> <a class="btn btn-link" href="javascript:history.back()">Vazgeç</a>
+</form>
+{% endblock %}

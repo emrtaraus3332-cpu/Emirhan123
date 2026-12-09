@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,7 +13,7 @@ from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from . import services
-from .forms import DepoForm, HareketForm, MalzemeForm, SayimForm
+from .forms import DepoForm, HareketForm, MalzemeBirimiFormSet, MalzemeForm, SayimForm
 from .models import Depo, Malzeme, Parti, StokBakiye, StokHareketi
 
 Tip = StokHareketi.Tip
@@ -85,19 +86,43 @@ class MalzemeListe(Yetki, ListView):
         return ctx
 
 
-class MalzemeEkle(Yetki, CreateView):
-    permission_required = "stok.add_malzeme"
+class MalzemeFormMixin:
+    """Malzeme kartı + alternatif birim dönüşümleri (koli, adet...) birlikte kaydedilir."""
+
     model = Malzeme
     form_class = MalzemeForm
-    template_name = "stok/form.html"
+    template_name = "stok/malzeme_form.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        if "birim_formset" not in ctx:
+            ctx["birim_formset"] = MalzemeBirimiFormSet(instance=self.object or Malzeme())
+        return ctx
+
+    def form_valid(self, form):
+        formset = MalzemeBirimiFormSet(self.request.POST, instance=form.instance)
+        # Formset doğrulaması ana birimi bilmeli; henüz kaydedilmemiş olsa da form.instance'ta var.
+        if not formset.is_valid():
+            return self.render_to_response(self.get_context_data(form=form, birim_formset=formset))
+        with transaction.atomic():
+            self.object = form.save()
+            formset.instance = self.object
+            formset.save()
+        messages.success(self.request, f"{self.object} kaydedildi.")
+        return redirect(self.object.get_absolute_url())
+
+    def form_invalid(self, form):
+        formset = MalzemeBirimiFormSet(self.request.POST, instance=form.instance)
+        return self.render_to_response(self.get_context_data(form=form, birim_formset=formset))
+
+
+class MalzemeEkle(Yetki, MalzemeFormMixin, CreateView):
+    permission_required = "stok.add_malzeme"
     extra_context = {"baslik": "Yeni malzeme"}
 
 
-class MalzemeDuzenle(Yetki, UpdateView):
+class MalzemeDuzenle(Yetki, MalzemeFormMixin, UpdateView):
     permission_required = "stok.change_malzeme"
-    model = Malzeme
-    form_class = MalzemeForm
-    template_name = "stok/form.html"
     extra_context = {"baslik": "Malzeme düzenle"}
 
 
@@ -185,7 +210,7 @@ def hareket_ekle(request, tip):
             hareket = services.hareket_kaydet(
                 tip=tip,
                 malzeme=malzeme,
-                miktar=d["miktar"],
+                miktar=services.ana_birime_cevir(malzeme, d["miktar"], d.get("birim")),
                 kaynak_depo=d.get("kaynak_depo"),
                 hedef_depo=d.get("hedef_depo"),
                 parti=parti,
@@ -225,7 +250,9 @@ def sayim(request):
                 malzeme=d["malzeme"],
                 depo=d["depo"],
                 parti=d.get("parti"),
-                sayilan_miktar=d["sayilan_miktar"],
+                sayilan_miktar=services.ana_birime_cevir(
+                    d["malzeme"], d["sayilan_miktar"], d.get("birim")
+                ),
                 aciklama=d.get("aciklama", ""),
                 kullanici=request.user,
             )
@@ -354,6 +381,10 @@ def api_partiler(request):
         {
             "parti_takibi": malzeme.parti_takibi,
             "birim": malzeme.birim.kod,
+            "birimler": [
+                {"id": b.pk, "kod": b.kod, "katsayi": f"{k.normalize():f}"}
+                for b, k in services.kullanilabilir_birimler(malzeme)
+            ],
             "partiler": sonuc,
         }
     )

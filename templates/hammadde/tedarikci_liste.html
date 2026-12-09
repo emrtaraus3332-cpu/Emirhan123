@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Tedarikçiler - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Tedarikçiler</h1>
+  {% if perms.hammadde.add_tedarikci %}<a class="btn btn-primary" href="{% url 'hammadde:tedarikci_ekle' %}"><i class="bi bi-plus"></i> Yeni tedarikçi</a>{% endif %}</div>
+<form class="row g-2 mb-3"><div class="col-md-4"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Kod, ünvan, vergi no"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Ara</button></div></form>
+<div class="card"><table class="table table-hover mb-0">
+  <thead><tr><th>Kod</th><th>Ünvan</th><th>Onay</th><th>Sertifikalar</th><th>Son denetim</th><th class="num">Malzeme</th><th class="num">Açık sipariş</th><th>Telefon</th></tr></thead>
+  <tbody>{% for t in object_list %}
+    <tr class="{% if not t.aktif %}text-muted{% endif %}"><td>{{ t.kod }}</td><td><a href="{{ t.get_absolute_url }}">{{ t.unvan }}</a></td>
+      <td>{% if t.onayli %}<span class="badge bg-success">Onaylı</span>{% else %}<span class="badge bg-warning text-dark">Onaysız</span>{% endif %}</td>
+      <td class="small">{{ t.sertifikalar }}</td><td>{{ t.son_denetim|date:"d.m.Y" }}</td>
+      <td class="num">{{ t.malzeme_sayisi }}</td><td class="num">{{ t.acik_siparis }}</td><td>{{ t.telefon }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Tedarikçi yok.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Kalite onayı bekleyenler - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Kalite onayı bekleyen girişler</h1>
+<p class="small text-muted">Bu ürünler karantina alanındadır ve onaylanana kadar üretimde kullanılamaz.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+  <thead><tr><th>Kabul</th><th>Tarih</th><th>Tedarikçi</th><th>Malzeme</th><th>Lot</th><th>SKT</th><th class="num">Kalan raf ömrü</th><th class="num">Miktar</th><th></th></tr></thead><tbody>
+  {% for r in satirlar %}<tr>
+    <td><a href="{{ r.mal_kabul.get_absolute_url }}">{{ r.mal_kabul.kabul_no }}</a></td><td>{{ r.mal_kabul.tarih|date:"d.m.Y H:i" }}</td>
+    <td>{{ r.mal_kabul.tedarikci.unvan }}</td><td>{{ r.malzeme }}</td><td>{{ r.parti.parti_no|default:"-" }}</td><td>{{ r.parti.skt|date:"d.m.Y" }}</td>
+    <td class="num">{% with y=r.kalan_raf_omru_yuzde %}{% if y is not None %}<span class="{% if y < 50 %}text-danger fw-semibold{% elif y < 67 %}text-warning{% endif %}">%{{ y }}</span>{% endif %}{% endwith %}</td>
+    <td class="num">{{ r.ana_miktar|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</td>
+    <td>{% if perms.hammadde.kalite_onay %}<a class="btn btn-sm btn-warning" href="{% url 'hammadde:kalite_kontrol' r.pk %}">Kontrol et</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">Bekleyen kalite kontrolü yok.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

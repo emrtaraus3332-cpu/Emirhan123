@@ -1,0 +1,5 @@
+<div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Sipariş no</th><th>Tedarikçi</th><th>Tarih</th><th>Teslim</th><th>Durum</th></tr></thead><tbody>
+  {% for s in siparisler %}<tr><td><a href="{{ s.get_absolute_url }}">{{ s.siparis_no }}</a></td><td>{{ s.tedarikci.unvan }}</td>
+    <td>{{ s.siparis_tarihi|date:"d.m.Y" }}</td><td>{{ s.teslim_tarihi|date:"d.m.Y" }}</td><td>{% include "hammadde/_durum_rozet.html" %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Sipariş yok.</td></tr>{% endfor %}</tbody></table></div>

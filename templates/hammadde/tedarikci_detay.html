@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ object.unvan }} - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <h1 class="h3">{{ object.unvan }} {% if object.onayli %}<span class="badge bg-success fs-6">Onaylı</span>{% else %}<span class="badge bg-warning text-dark fs-6">Onaysız</span>{% endif %}</h1>
+  <div>{% if perms.hammadde.add_satinalmasiparisi %}<a class="btn btn-primary" href="{% url 'hammadde:siparis_ekle' %}?tedarikci={{ object.pk }}">Sipariş oluştur</a>{% endif %}
+  {% if perms.hammadde.change_tedarikci %}<a class="btn btn-outline-primary" href="{% url 'hammadde:tedarikci_duzenle' object.pk %}">Düzenle</a>{% endif %}</div>
+</div>
+<div class="row g-3 mb-4"><div class="col-md-6"><div class="card"><div class="card-body small">
+  <div><b>Kod:</b> {{ object.kod }}</div>
+  <div><b>Vergi:</b> {{ object.vergi_dairesi }} {{ object.vergi_no }}</div>
+  <div><b>Yetkili:</b> {{ object.yetkili_kisi|default:"-" }} · {{ object.telefon }} · {{ object.eposta }}</div>
+  <div><b>Adres:</b> {{ object.adres|default:"-" }}</div>
+  <div><b>Sertifikalar:</b> {{ object.sertifikalar|default:"-" }}</div>
+  <div><b>Son denetim:</b> {{ object.son_denetim|date:"d.m.Y"|default:"-" }}</div>
+  {% if object.notlar %}<div><b>Notlar:</b> {{ object.notlar }}</div>{% endif %}
+</div></div></div></div>
+<div class="card mb-4"><div class="card-header">Malzemeler</div><table class="table table-sm mb-0">
+  <thead><tr><th>Malzeme</th><th>Tedarikçi kodu</th><th class="num">Tedarik süresi</th><th class="num">Son fiyat</th><th>Tercihli</th></tr></thead><tbody>
+  {% for tm in malzemeler %}<tr><td><a href="{{ tm.malzeme.get_absolute_url }}">{{ tm.malzeme }}</a></td><td>{{ tm.tedarikci_kodu }}</td>
+    <td class="num">{{ tm.tedarik_suresi_gun }} gün</td><td class="num">{% if tm.son_fiyat is not None %}{{ tm.son_fiyat|floatformat:"-4"|intcomma }} / {{ tm.malzeme.birim }}{% endif %}</td>
+    <td>{% if tm.tercihli %}<i class="bi bi-star-fill text-warning"></i>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Malzeme eşleşmesi yok.</td></tr>{% endfor %}</tbody></table></div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card"><div class="card-header">Son siparişler</div>{% include "hammadde/_siparis_tablo.html" with siparisler=siparisler %}</div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Son mal kabuller</div>
+    <table class="table table-sm mb-0"><thead><tr><th>No</th><th>Tarih</th><th>İrsaliye</th></tr></thead><tbody>
+    {% for k in kabuller %}<tr><td><a href="{{ k.get_absolute_url }}">{{ k.kabul_no }}</a></td><td>{{ k.tarih|date:"d.m.Y" }}</td><td>{{ k.irsaliye_no }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">Kayıt yok.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ object.kabul_no }} - Gıda ERP{% endblock %}
+{% block content %}
+{% with k=object %}
+<h1 class="h3 mb-3">Mal kabul {{ k.kabul_no }}</h1>
+<div class="card mb-4"><div class="card-body small row">
+  <div class="col-md-4"><b>Tedarikçi:</b> <a href="{{ k.tedarikci.get_absolute_url }}">{{ k.tedarikci }}</a></div>
+  <div class="col-md-3"><b>Sipariş:</b> {% if k.siparis %}<a href="{{ k.siparis.get_absolute_url }}">{{ k.siparis.siparis_no }}</a>{% else %}Siparişsiz{% endif %}</div>
+  <div class="col-md-2"><b>İrsaliye:</b> {{ k.irsaliye_no }}</div>
+  <div class="col-md-3"><b>Tarih:</b> {{ k.tarih|date:"d.m.Y H:i" }}</div>
+  <div class="col-md-4"><b>Araç:</b> {{ k.arac_plaka|default:"-" }}{% if k.arac_sicaklik is not None %} · kasa {{ k.arac_sicaklik }} °C{% endif %}</div>
+  <div class="col-md-3"><b>Karantina:</b> {{ k.karantina_depo.kod }}</div>
+  <div class="col-md-5"><b>Kaydeden:</b> {{ k.kaydeden|default:"-" }}</div>
+  {% if k.aciklama %}<div class="col-12 mt-2">{{ k.aciklama }}</div>{% endif %}
+</div></div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>Malzeme</th><th>Lot</th><th>Üretim / SKT</th><th class="num">Kalan raf ömrü</th><th class="num">Miktar</th><th>Hedef depo</th><th>Kalite</th><th></th></tr></thead><tbody>
+  {% for r in satirlar %}<tr>
+    <td><a href="{{ r.malzeme.get_absolute_url }}">{{ r.malzeme }}</a></td>
+    <td>{{ r.parti.parti_no|default:"-" }}</td>
+    <td>{{ r.parti.uretim_tarihi|date:"d.m.Y" }} / {{ r.parti.skt|date:"d.m.Y" }}</td>
+    <td class="num">{% with y=r.kalan_raf_omru_yuzde %}{% if y is not None %}<span class="{% if y < 50 %}text-danger fw-semibold{% elif y < 67 %}text-warning{% endif %}">%{{ y }}</span>{% endif %}{% endwith %}</td>
+    <td class="num">{{ r.miktar|floatformat:"-3"|intcomma }} {{ r.birim }}{% if r.birim_id != r.malzeme.birim_id %}<div class="small text-muted">= {{ r.ana_miktar|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</div>{% endif %}</td>
+    <td>{{ r.hedef_depo.kod }}</td>
+    <td>{% include "hammadde/_kalite_rozet.html" %}
+      {% if r.kalite_kontrol %}<div class="small text-muted">{{ r.kalite_kontrol.kontrol_eden }} · kabul {{ r.kalite_kontrol.kabul_miktar|floatformat:"-3" }}{% if r.kalite_kontrol.red_miktar %} · red {{ r.kalite_kontrol.red_miktar|floatformat:"-3" }} ({{ r.kalite_kontrol.get_red_islemi_display }}: {{ r.kalite_kontrol.red_nedeni }}){% endif %}</div>{% endif %}</td>
+    <td>{% if r.kalite_durumu == 'BEKLIYOR' and perms.hammadde.kalite_onay %}<a class="btn btn-sm btn-warning" href="{% url 'hammadde:kalite_kontrol' r.pk %}">Kontrol et</a>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div></div>
+{% endwith %}
+{% endblock %}

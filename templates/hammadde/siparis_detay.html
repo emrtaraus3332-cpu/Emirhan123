@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ object.siparis_no }} - Gıda ERP{% endblock %}
+{% block content %}
+{% with s=object %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h1 class="h3 mb-1">Sipariş {{ s.siparis_no }}</h1>{% include "hammadde/_durum_rozet.html" %}</div>
+  <div class="d-flex gap-2">
+    {% if s.durum == 'TASLAK' %}
+      {% if perms.hammadde.change_satinalmasiparisi %}<a class="btn btn-outline-primary" href="{% url 'hammadde:siparis_duzenle' s.pk %}">Düzenle</a>{% endif %}
+      {% if perms.hammadde.siparis_onayla %}<form method="post" action="{% url 'hammadde:siparis_islem' s.pk 'onayla' %}">{% csrf_token %}<button class="btn btn-success">Onayla</button></form>{% endif %}
+    {% endif %}
+    {% if s.durum == 'ONAYLANDI' or s.durum == 'KISMI' %}
+      {% if perms.hammadde.add_malkabul %}<a class="btn btn-primary" href="{% url 'hammadde:malkabul_ekle' %}?siparis={{ s.pk }}"><i class="bi bi-box-arrow-in-down"></i> Mal kabul yap</a>{% endif %}
+      {% if perms.hammadde.change_satinalmasiparisi %}<form method="post" action="{% url 'hammadde:siparis_islem' s.pk 'kapat' %}" onsubmit="return confirm('Kalan miktarlar beklenmeyecek. Sipariş kapatılsın mı?')">{% csrf_token %}<button class="btn btn-outline-secondary">Kapat</button></form>{% endif %}
+    {% endif %}
+    {% if s.durum == 'TASLAK' or s.durum == 'ONAYLANDI' %}{% if perms.hammadde.change_satinalmasiparisi %}
+      <form method="post" action="{% url 'hammadde:siparis_islem' s.pk 'iptal' %}" onsubmit="return confirm('Sipariş iptal edilsin mi?')">{% csrf_token %}<button class="btn btn-outline-danger">İptal</button></form>
+    {% endif %}{% endif %}
+  </div>
+</div>
+<div class="card mb-4"><div class="card-body small row">
+  <div class="col-md-4"><b>Tedarikçi:</b> <a href="{{ s.tedarikci.get_absolute_url }}">{{ s.tedarikci }}</a>
+    {% if not s.tedarikci.onayli %}<span class="badge bg-warning text-dark">Onaysız tedarikçi</span>{% endif %}</div>
+  <div class="col-md-2"><b>Sipariş:</b> {{ s.siparis_tarihi|date:"d.m.Y" }}</div>
+  <div class="col-md-2"><b>Teslim:</b> {{ s.teslim_tarihi|date:"d.m.Y"|default:"-" }}</div>
+  <div class="col-md-4"><b>Oluşturan:</b> {{ s.olusturan|default:"-" }}{% if s.onaylayan %} · <b>Onaylayan:</b> {{ s.onaylayan }} ({{ s.onay_zamani|date:"d.m.Y H:i" }}){% endif %}</div>
+  {% if s.aciklama %}<div class="col-12 mt-2">{{ s.aciklama }}</div>{% endif %}
+</div></div>
+<div class="card mb-4"><div class="card-header">Satırlar</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Malzeme</th><th class="num">Miktar</th><th class="num">Ana birim</th><th class="num">Teslim alınan</th><th class="num">Kalan</th><th class="num">Birim fiyat</th><th class="num">Tutar</th></tr></thead><tbody>
+  {% for r in satirlar %}<tr>
+    <td><a href="{{ r.malzeme.get_absolute_url }}">{{ r.malzeme }}</a></td>
+    <td class="num">{{ r.miktar|floatformat:"-3"|intcomma }} {{ r.birim }}</td>
+    <td class="num">{{ r.ana_miktar|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</td>
+    <td class="num">{{ r.teslim_alinan|floatformat:"-3"|intcomma }}</td>
+    <td class="num {% if r.kalan %}fw-semibold{% endif %}">{{ r.kalan|floatformat:"-3"|intcomma }}</td>
+    <td class="num">{{ r.birim_fiyat|floatformat:"-4"|intcomma }}</td>
+    <td class="num">{{ r.tutar|floatformat:2|intcomma }}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="6" class="num">Toplam</th><th class="num">{{ s.toplam_tutar|floatformat:2|intcomma }}</th></tr></tfoot>
+</table></div></div>
+<div class="card"><div class="card-header">Mal kabuller</div><table class="table table-sm mb-0">
+  <thead><tr><th>No</th><th>Tarih</th><th>İrsaliye</th></tr></thead><tbody>
+  {% for k in kabuller %}<tr><td><a href="{{ k.get_absolute_url }}">{{ k.kabul_no }}</a></td><td>{{ k.tarih|date:"d.m.Y H:i" }}</td><td>{{ k.irsaliye_no }}</td></tr>
+  {% empty %}<tr><td colspan="3" class="text-muted">Henüz teslimat yok.</td></tr>{% endfor %}</tbody></table></div>
+{% endwith %}
+{% endblock %}

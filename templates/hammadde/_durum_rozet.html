@@ -1,0 +1,1 @@
+<span class="badge {% if s.durum == 'TASLAK' %}bg-secondary{% elif s.durum == 'ONAYLANDI' %}bg-primary{% elif s.durum == 'KISMI' %}bg-info text-dark{% elif s.durum == 'TAMAMLANDI' %}bg-success{% else %}bg-dark{% endif %}">{{ s.get_durum_display }}</span>{% if s.gecikmede %} <span class="badge bg-danger">Gecikmede</span>{% endif %}

@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     # Uygulama modülleri
     "core",
     "stok",
+    "hammadde",
 ]
 
 MIDDLEWARE = [

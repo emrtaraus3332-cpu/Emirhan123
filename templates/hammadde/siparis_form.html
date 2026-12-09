@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<form method="post">{% csrf_token %}
+<div class="card mb-4"><div class="card-body">{% include "_form_alanlari.html" %}</div></div>
+<div class="card mb-4"><div class="card-header">Sipariş satırları</div><div class="card-body">
+  <p class="small text-muted">Birim boş bırakılırsa malzemenin ana birimi kullanılır. Koli/adet gibi birimler malzeme kartında tanımlı olmalıdır.</p>
+  {% include "_formset_tablo.html" %}
+</div></div>
+<button class="btn btn-primary">Taslak olarak kaydet</button> <a class="btn btn-link" href="javascript:history.back()">Vazgeç</a>
+</form>
+{% endblock %}

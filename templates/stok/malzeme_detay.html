@@ -9,12 +9,15 @@
   <div class="col-md-4"><div class="card"><div class="card-body small">
     <div><b>Tip:</b> {{ object.get_tip_display }}</div>
     <div><b>Kategori:</b> {{ object.kategori|default:"-" }}</div>
-    <div><b>Birim:</b> {{ object.birim.ad }}</div>
+    <div><b>Ana birim:</b> {{ object.birim.ad }}</div>
+    {% for mb in object.birimler.all %}<div class="ms-3 text-muted">{{ mb }}</div>{% endfor %}
     <div><b>Barkod:</b> {{ object.barkod|default:"-" }}</div>
     <div><b>Raf ömrü:</b> {% if object.raf_omru_gun %}{{ object.raf_omru_gun }} gün{% else %}-{% endif %}</div>
     <div><b>Saklama:</b> {{ object.saklama_kosulu|default:"-" }}</div>
     <div><b>Alerjen:</b> {{ object.alerjen_bilgisi|default:"-" }}</div>
     <div><b>Parti takibi:</b> {{ object.parti_takibi|yesno:"Evet,Hayır" }}</div>
+    <div><b>Giriş kalite kontrolü:</b> {{ object.giris_kontrolu|yesno:"Evet,Hayır" }}</div>
+    <div><b>Varsayılan depo:</b> {{ object.varsayilan_depo|default:"-" }}</div>
   </div></div></div>
   <div class="col-md-4"><div class="card"><div class="card-body">
     <div class="text-muted small">Toplam stok</div>

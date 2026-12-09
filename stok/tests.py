@@ -17,7 +17,7 @@ Tip = StokHareketi.Tip
 
 class TemelVeri(TestCase):
     def setUp(self):
-        self.kg = Birim.objects.create(kod="KG", ad="Kilogram")
+        self.kg = Birim.objects.get(kod="KG")
         self.d1 = Depo.objects.create(kod="D1", ad="Hammadde")
         self.d2 = Depo.objects.create(kod="D2", ad="Üretim")
         self.un = Malzeme.objects.create(

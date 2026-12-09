@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Satın alma siparişleri - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Satın alma siparişleri</h1>
+  {% if perms.hammadde.add_satinalmasiparisi %}<a class="btn btn-primary" href="{% url 'hammadde:siparis_ekle' %}"><i class="bi bi-plus"></i> Yeni sipariş</a>{% endif %}</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Sipariş no veya malzeme kodu"></div>
+  <div class="col-md-3"><select class="form-select" name="durum"><option value="">Tüm durumlar</option>
+    <option value="ACIK" {% if request.GET.durum == 'ACIK' %}selected{% endif %}>Açık (onaylı + kısmi)</option>
+    {% for v, l in durumlar %}<option value="{{ v }}" {% if request.GET.durum == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select class="form-select" name="tedarikci"><option value="">Tüm tedarikçiler</option>
+    {% for t in tedarikciler %}<option value="{{ t.pk }}" {% if request.GET.tedarikci == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.unvan }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary">Filtrele</button></div>
+</form>
+<div class="card">{% include "hammadde/_siparis_tablo.html" with siparisler=object_list %}</div>
+{% include "stok/_sayfalama.html" %}
+{% endblock %}

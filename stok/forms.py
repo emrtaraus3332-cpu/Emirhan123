@@ -1,7 +1,7 @@
 from django import forms
 from django.utils import timezone
 
-from .models import Depo, Malzeme, Parti, StokHareketi
+from .models import Birim, Depo, Malzeme, MalzemeBirimi, Parti, StokHareketi
 
 Tip = StokHareketi.Tip
 
@@ -39,19 +39,71 @@ class MalzemeForm(BootstrapMixin, forms.ModelForm):
             "birim",
             "barkod",
             "min_stok",
+            "hedef_stok",
             "raf_omru_gun",
             "saklama_kosulu",
             "alerjen_bilgisi",
             "parti_takibi",
+            "giris_kontrolu",
+            "varsayilan_depo",
             "aktif",
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["varsayilan_depo"].queryset = Depo.objects.filter(aktif=True)
+        self._bootstrap()
+
+
+class MalzemeBirimiForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = MalzemeBirimi
+        fields = ["birim", "katsayi"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._bootstrap()
 
 
-class HareketForm(BootstrapMixin, forms.Form):
+class BaseMalzemeBirimiFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        ana = self.instance.birim_id if self.instance else None
+        gorulen = set()
+        for f in self.forms:
+            if not hasattr(f, "cleaned_data") or f.cleaned_data.get("DELETE"):
+                continue
+            birim = f.cleaned_data.get("birim")
+            if not birim:
+                continue
+            if birim.pk == ana:
+                f.add_error("birim", "Ana birim dönüşüm olarak eklenemez.")
+            if birim.pk in gorulen:
+                f.add_error("birim", "Aynı birim iki kez eklenemez.")
+            gorulen.add(birim.pk)
+
+
+MalzemeBirimiFormSet = forms.inlineformset_factory(
+    Malzeme,
+    MalzemeBirimi,
+    form=MalzemeBirimiForm,
+    formset=BaseMalzemeBirimiFormSet,
+    extra=2,
+    can_delete=True,
+)
+
+
+class BirimSecimMixin:
+    """Malzemeye tanımlı birimlerden birinin seçilmesini doğrular."""
+
+    def _birim_dogrula(self, data):
+        malzeme, birim = data.get("malzeme"), data.get("birim")
+        if malzeme and birim and birim.pk != malzeme.birim_id:
+            if not malzeme.birimler.filter(birim=birim).exists():
+                self.add_error("birim", f"{malzeme.kod} için {birim} birimi tanımlı değil.")
+
+
+class HareketForm(BirimSecimMixin, BootstrapMixin, forms.Form):
     """Hareket tipine göre alanları daraltılan tek form."""
 
     tarih = forms.DateTimeField(
@@ -85,6 +137,12 @@ class HareketForm(BootstrapMixin, forms.Form):
     )
     tedarikci = forms.CharField(label="Tedarikçi", max_length=150, required=False)
     miktar = forms.DecimalField(label="Miktar", max_digits=14, decimal_places=3, min_value=0.001)
+    birim = forms.ModelChoiceField(
+        label="Birim",
+        queryset=Birim.objects.all(),
+        required=False,
+        help_text="Boşsa malzemenin ana birimi kullanılır.",
+    )
     belge_no = forms.CharField(label="Belge no", max_length=50, required=False)
     aciklama = forms.CharField(label="Açıklama", max_length=255, required=False)
 
@@ -125,10 +183,11 @@ class HareketForm(BootstrapMixin, forms.Form):
         k, h = data.get("kaynak_depo"), data.get("hedef_depo")
         if k and h and k == h:
             self.add_error("hedef_depo", "Kaynak ve hedef depo aynı olamaz.")
+        self._birim_dogrula(data)
         return data
 
 
-class SayimForm(BootstrapMixin, forms.Form):
+class SayimForm(BirimSecimMixin, BootstrapMixin, forms.Form):
     depo = forms.ModelChoiceField(label="Depo", queryset=Depo.objects.filter(aktif=True))
     malzeme = forms.ModelChoiceField(
         label="Malzeme", queryset=Malzeme.objects.filter(aktif=True).select_related("birim")
@@ -136,6 +195,12 @@ class SayimForm(BootstrapMixin, forms.Form):
     parti = forms.ModelChoiceField(label="Parti", queryset=Parti.objects.all(), required=False)
     sayilan_miktar = forms.DecimalField(
         label="Sayılan miktar", max_digits=14, decimal_places=3, min_value=0
+    )
+    birim = forms.ModelChoiceField(
+        label="Birim",
+        queryset=Birim.objects.all(),
+        required=False,
+        help_text="Boşsa malzemenin ana birimi kullanılır.",
     )
     aciklama = forms.CharField(label="Açıklama", max_length=255, required=False)
 
@@ -150,4 +215,5 @@ class SayimForm(BootstrapMixin, forms.Form):
             self.add_error("parti", "Bu malzeme parti takipli; parti seçiniz.")
         if malzeme and parti and parti.malzeme_id != malzeme.pk:
             self.add_error("parti", "Seçilen parti bu malzemeye ait değil.")
+        self._birim_dogrula(data)
         return data
