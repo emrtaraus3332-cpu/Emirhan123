@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Gıda ERP{% endblock %}</title>
+  <title>{% block title %}YURT ERP{% endblock %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 </head>
 <body>
 {% if user.is_authenticated %}
 <div class="d-flex">
   <nav class="sidebar bg-dark text-white p-3">
-    <a href="{% url 'core:panel' %}" class="d-block text-white text-decoration-none fs-5 fw-semibold mb-4">
-      <i class="bi bi-buildings"></i> Gıda ERP
+    <a href="{% url 'core:panel' %}" class="d-block text-white text-decoration-none mb-4 text-center">
+      <img src="{% static 'img/yurt-logo.png' %}" alt="YURT" class="img-fluid" style="max-height: 56px">
+      <div class="fs-6 fw-semibold mt-1">YURT ERP</div>
     </a>
     <ul class="nav flex-column gap-1">
       <li><a class="nav-link text-white" href="{% url 'core:panel' %}"><i class="bi bi-speedometer2"></i> Panel</a></li>

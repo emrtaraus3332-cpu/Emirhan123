@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Yükleme özeti - YURT ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Dönem yükleme özeti</h1>
+<form class="row g-2 mb-4 d-print-none">
+  <div class="col-md-3"><label class="form-label small">Başlangıç</label><input class="form-control" type="date" name="baslangic" value="{{ baslangic|date:'Y-m-d' }}"></div>
+  <div class="col-md-3"><label class="form-label small">Bitiş</label><input class="form-control" type="date" name="bitis" value="{{ bitis|date:'Y-m-d' }}"></div>
+  <div class="col-md-6 d-flex align-items-end gap-2"><button class="btn btn-outline-secondary">Göster</button>
+    <a class="btn btn-outline-success" href="?baslangic={{ baslangic|date:'Y-m-d' }}&bitis={{ bitis|date:'Y-m-d' }}&format=csv"><i class="bi bi-file-earmark-excel"></i> Ürün toplamları (CSV)</a></div>
+</form>
+<div class="row g-4">
+  <div class="col-lg-5"><div class="card"><div class="card-header fw-semibold">Günlere göre</div>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Tarih</th><th class="num">Araç</th><th class="num">Sefer</th><th class="num">Palet</th><th class="num">Yüklenen</th></tr></thead>
+      <tbody>{% for g in gunler %}<tr><td><a href="{% url 'sevkiyat:gunluk_rapor' %}?tarih={{ g.tarih|date:'Y-m-d' }}">{{ g.tarih|date:"d.m.Y D" }}</a></td>
+        <td class="num">{{ g.arac_sayisi }}</td><td class="num">{{ g.yukleme_sayisi }}</td><td class="num">{{ g.palet|default:"-" }}</td>
+        <td class="num small">{% for b, m in g.birimler %}<div>{{ m|sayi }} {{ b }}</div>{% endfor %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">Bu dönemde yükleme yok.</td></tr>{% endfor %}</tbody>
+      {% if birim_toplamlari %}<tfoot><tr class="fw-semibold"><td colspan="4">Dönem toplamı</td><td class="num">{% for b, m in birim_toplamlari %}<div>{{ m|sayi }} {{ b }}</div>{% endfor %}</td></tr></tfoot>{% endif %}
+    </table></div></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-header fw-semibold">Ürünlere göre toplam</div>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Ürün kodu</th><th>Ürün adı</th><th class="num">Toplam</th><th class="num">Palet</th><th class="num">Araç</th></tr></thead>
+      <tbody>{% for u in urunler %}<tr><td>{{ u.kod }}</td><td>{{ u.ad }}</td><td class="num fw-semibold">{{ u.miktar|sayi }} {{ u.birim }}</td><td class="num">{{ u.palet|default:"-" }}</td><td class="num">{{ u.arac_sayisi }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">-</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+{% endblock %}

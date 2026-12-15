@@ -1,11 +1,12 @@
-{% extends "base.html" %}
-{% block title %}Giriş - Gıda ERP{% endblock %}
+{% extends "base.html" %}{% load static %}
+{% block title %}Giriş - YURT ERP{% endblock %}
 {% block anonim %}
 <div class="row justify-content-center">
   <div class="col-md-4">
     <div class="card shadow-sm">
       <div class="card-body p-4">
-        <h1 class="h4 mb-4 text-center"><i class="bi bi-buildings"></i> Gıda ERP</h1>
+        <div class="text-center mb-4"><img src="{% static 'img/yurt-logo.png' %}" alt="YURT" style="max-height: 64px">
+          <h1 class="h4 mt-2 mb-0">YURT ERP</h1></div>
         {% if form.errors %}<div class="alert alert-danger">Kullanıcı adı veya şifre hatalı.</div>{% endif %}
         <form method="post">{% csrf_token %}
           <div class="mb-3"><label class="form-label">Kullanıcı adı</label>

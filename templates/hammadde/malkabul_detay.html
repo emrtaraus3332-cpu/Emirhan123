@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load humanize %}
-{% block title %}{{ object.kabul_no }} - Gıda ERP{% endblock %}
+{% block title %}{{ object.kabul_no }} - YURT ERP{% endblock %}
 {% block content %}
 {% with k=object %}
 <h1 class="h3 mb-3">Mal kabul {{ k.kabul_no }}</h1>
@@ -20,7 +20,7 @@
     <td>{{ r.parti.parti_no|default:"-" }}</td>
     <td>{{ r.parti.uretim_tarihi|date:"d.m.Y" }} / {{ r.parti.skt|date:"d.m.Y" }}</td>
     <td class="num">{% with y=r.kalan_raf_omru_yuzde %}{% if y is not None %}<span class="{% if y < 50 %}text-danger fw-semibold{% elif y < 67 %}text-warning{% endif %}">%{{ y }}</span>{% endif %}{% endwith %}</td>
-    <td class="num">{{ r.miktar|floatformat:"-3"|intcomma }} {{ r.birim }}{% if r.birim_id != r.malzeme.birim_id %}<div class="small text-muted">= {{ r.ana_miktar|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</div>{% endif %}</td>
+    <td class="num">{{ r.miktar|sayi }} {{ r.birim }}{% if r.birim_id != r.malzeme.birim_id %}<div class="small text-muted">= {{ r.ana_miktar|sayi }} {{ r.malzeme.birim }}</div>{% endif %}</td>
     <td>{{ r.hedef_depo.kod }}</td>
     <td>{% include "hammadde/_kalite_rozet.html" %}
       {% if r.kalite_kontrol %}<div class="small text-muted">{{ r.kalite_kontrol.kontrol_eden }} · kabul {{ r.kalite_kontrol.kabul_miktar|floatformat:"-3" }}{% if r.kalite_kontrol.red_miktar %} · red {{ r.kalite_kontrol.red_miktar|floatformat:"-3" }} ({{ r.kalite_kontrol.get_red_islemi_display }}: {{ r.kalite_kontrol.red_nedeni }}){% endif %}</div>{% endif %}</td>

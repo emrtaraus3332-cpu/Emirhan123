@@ -7,8 +7,10 @@ def _menu(user):
             "goster": p("stok.view_stokbakiye"),
             "alt": [
                 ("Stok durumu", "stok:stok_durumu", True),
+                ("Ürün kaydı", "stok:urun_kayit", p("stok.add_malzeme")),
                 ("Hareketler", "stok:hareket_liste", p("stok.view_stokhareketi")),
                 ("Malzemeler", "stok:malzeme_liste", p("stok.view_malzeme")),
+                ("Excel'den aktar", "stok:excel_aktar", p("stok.add_malzeme")),
                 ("Depolar", "stok:depo_liste", p("stok.view_depo")),
                 ("Sayım", "stok:sayim", p("stok.add_stokhareketi")),
                 ("SKT raporu", "stok:skt_raporu", True),
@@ -27,7 +29,17 @@ def _menu(user):
             ],
         },
         {"ad": "Üretim", "ikon": "gear-wide-connected", "yakinda": True, "goster": True},
-        {"ad": "Sevkiyat", "ikon": "truck", "yakinda": True, "goster": True},
+        {
+            "ad": "Sevkiyat / Yükleme", "ikon": "truck", "url": "sevkiyat:gunluk_rapor",
+            "goster": p("sevkiyat.view_yukleme") or p("sevkiyat.view_arac"),
+            "alt": [
+                ("Günlük yükleme raporu", "sevkiyat:gunluk_rapor", p("sevkiyat.view_yukleme")),
+                ("Yeni yükleme", "sevkiyat:yukleme_ekle", p("sevkiyat.add_yukleme")),
+                ("Yüklemeler", "sevkiyat:yukleme_liste", p("sevkiyat.view_yukleme")),
+                ("Dönem özeti", "sevkiyat:donem_ozeti", p("sevkiyat.view_yukleme")),
+                ("Araçlar", "sevkiyat:arac_liste", p("sevkiyat.view_arac")),
+            ],
+        },
         {"ad": "Bütçe", "ikon": "cash-coin", "yakinda": True, "goster": p("core.butce_erisim")},
     ]
 

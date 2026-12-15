@@ -4,3 +4,8 @@
 .kart-sayi { font-size: 1.8rem; font-weight: 600; }
 .formset-tablo select, .formset-tablo input:not([type=checkbox]) { min-width: 110px; }
 .formset-tablo td:first-child select { min-width: 240px; }
+@media print {
+  .sidebar, .alert { display: none !important; }
+  main { padding: 0 !important; }
+  .card { border: 0; }
+}

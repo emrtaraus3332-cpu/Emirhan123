@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load humanize %}
-{% block title %}Hammadde ihtiyaç planı - Gıda ERP{% endblock %}
+{% block title %}Hammadde ihtiyaç planı - YURT ERP{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-2"><h1 class="h3">Hammadde & ambalaj ihtiyaç planı</h1>
   <a class="btn btn-outline-secondary btn-sm align-self-center" href="?{% if not tumu %}tumu=1{% endif %}">{% if tumu %}Yalnızca ihtiyaç olanlar{% else %}Tüm malzemeleri göster{% endif %}</a></div>
@@ -13,11 +13,11 @@
     <tr class="{% if r.ihtiyac %}table-warning{% endif %}">
       <td><input type="checkbox" class="form-check-input sec" name="sec" value="{{ r.malzeme.pk }}" {% if r.oneri and r.tedarikci_malzeme %}checked{% endif %}></td>
       <td><a href="{{ r.malzeme.get_absolute_url }}">{{ r.malzeme }}</a>{% for n in r.notlar %}<div class="small text-danger">{{ n }}</div>{% endfor %}</td>
-      <td class="num">{{ r.kullanilabilir|floatformat:"-3"|intcomma }}</td>
-      <td class="num">{{ r.karantinada|floatformat:"-3"|intcomma }}</td>
-      <td class="num">{{ r.acik_siparis|floatformat:"-3"|intcomma }}</td>
-      <td class="num fw-semibold">{{ r.beklenen|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</td>
-      <td class="num">{{ r.malzeme.min_stok|floatformat:"-3"|intcomma }} / {{ r.malzeme.hedef_stok|floatformat:"-3"|intcomma|default:"-" }}</td>
+      <td class="num">{{ r.kullanilabilir|sayi }}</td>
+      <td class="num">{{ r.karantinada|sayi }}</td>
+      <td class="num">{{ r.acik_siparis|sayi }}</td>
+      <td class="num fw-semibold">{{ r.beklenen|sayi }} {{ r.malzeme.birim }}</td>
+      <td class="num">{{ r.malzeme.min_stok|sayi }} / {{ r.malzeme.hedef_stok|sayi|default:"-" }}</td>
       <td>{% if r.tedarikci_malzeme %}<a href="{{ r.tedarikci_malzeme.tedarikci.get_absolute_url }}">{{ r.tedarikci_malzeme.tedarikci.unvan }}</a>{% else %}-{% endif %}</td>
       <td>{{ r.tahmini_teslim|date:"d.m.Y" }}{% if r.tedarikci_malzeme %} <span class="small text-muted">({{ r.tedarikci_malzeme.tedarik_suresi_gun }} gün)</span>{% endif %}</td>
       <td><div class="input-group input-group-sm"><input class="form-control text-end" name="miktar_{{ r.malzeme.pk }}" value="{{ r.oneri|floatformat:'-3' }}"><span class="input-group-text">{{ r.malzeme.birim }}</span></div></td>

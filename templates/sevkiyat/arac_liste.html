@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Araçlar - YURT ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Araçlar</h1>
+  {% if perms.sevkiyat.add_arac %}<a class="btn btn-primary" href="{% url 'sevkiyat:arac_ekle' %}"><i class="bi bi-plus"></i> Yeni araç</a>{% endif %}</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Plaka</th><th>Tip</th><th>Şoför</th><th>Telefon</th><th>Nakliye firması</th><th class="num">Kapasite</th><th class="num">Bugün</th><th class="num">Toplam yükleme</th><th></th></tr></thead>
+  <tbody>{% for a in object_list %}
+    <tr class="{% if not a.aktif %}text-muted{% endif %}">
+      <td class="fw-semibold">{{ a.plaka }}{% if not a.aktif %} <span class="badge bg-secondary">pasif</span>{% endif %}</td>
+      <td>{{ a.get_tip_display }}</td><td>{{ a.sofor|default:"-" }}</td><td>{{ a.telefon|default:"-" }}</td><td>{{ a.firma|default:"Kendi aracımız" }}</td>
+      <td class="num">{% if a.kapasite_palet %}{{ a.kapasite_palet }} palet{% endif %}{% if a.kapasite_kg %}<br><span class="small text-muted">{{ a.kapasite_kg }} kg</span>{% endif %}</td>
+      <td class="num">{{ a.bugun_yukleme }}</td>
+      <td class="num"><a href="{% url 'sevkiyat:yukleme_liste' %}?arac={{ a.pk }}">{{ a.toplam_yukleme }}</a></td>
+      <td class="text-end text-nowrap">
+        {% if perms.sevkiyat.add_yukleme and a.aktif %}<a class="btn btn-sm btn-outline-primary" href="{% url 'sevkiyat:yukleme_ekle' %}?arac={{ a.pk }}"><i class="bi bi-truck"></i> Yükle</a>{% endif %}
+        {% if perms.sevkiyat.change_arac %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'sevkiyat:arac_duzenle' a.pk %}">Düzenle</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="9" class="text-muted">Henüz araç tanımlanmamış.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

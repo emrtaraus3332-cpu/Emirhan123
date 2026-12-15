@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% load humanize %}
-{% block title %}Malzemeler - Gıda ERP{% endblock %}
+{% block title %}Malzemeler - YURT ERP{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3"><h1 class="h3">Malzemeler</h1>
-  {% if perms.stok.add_malzeme %}<a class="btn btn-primary" href="{% url 'stok:malzeme_ekle' %}"><i class="bi bi-plus"></i> Yeni malzeme</a>{% endif %}</div>
+  {% if perms.stok.add_malzeme %}<div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'stok:excel_aktar' %}"><i class="bi bi-file-earmark-excel"></i> Excel'den aktar</a>
+    <a class="btn btn-outline-primary" href="{% url 'stok:malzeme_ekle' %}"><i class="bi bi-plus"></i> Detaylı kart</a>
+    <a class="btn btn-primary" href="{% url 'stok:urun_kayit' %}"><i class="bi bi-plus-circle"></i> Ürün kaydı</a></div>{% endif %}</div>
 <form class="row g-2 mb-3">
   <div class="col-md-4"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Kod, ad veya barkod"></div>
   <div class="col-md-3"><select class="form-select" name="tip"><option value="">Tüm tipler</option>
@@ -15,8 +18,8 @@
   <tbody>{% for m in object_list %}
     <tr class="{% if not m.aktif %}text-muted{% endif %}"><td>{{ m.kod }}</td><td><a href="{{ m.get_absolute_url }}">{{ m.ad }}</a></td>
       <td>{{ m.get_tip_display }}</td><td>{{ m.kategori|default:"-" }}</td>
-      <td class="num {% if m.min_stok and m.toplam|default:0 <= m.min_stok %}text-danger fw-semibold{% endif %}">{{ m.toplam|default:0|floatformat:"-3"|intcomma }} {{ m.birim }}</td>
-      <td class="num">{{ m.min_stok|floatformat:"-3"|intcomma }}</td>
+      <td class="num {% if m.min_stok and m.toplam|default:0 <= m.min_stok %}text-danger fw-semibold{% endif %}">{{ m.toplam|default:0|sayi }} {{ m.birim }}</td>
+      <td class="num">{{ m.min_stok|sayi }}</td>
       <td>{% if m.raf_omru_gun %}{{ m.raf_omru_gun }} gün{% endif %}</td>
       <td>{% if perms.stok.change_malzeme %}<a href="{% url 'stok:malzeme_duzenle' m.pk %}">Düzenle</a>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="8" class="text-muted">Malzeme bulunamadı.</td></tr>{% endfor %}</tbody>

@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand
 STOK = ["birim", "kategori", "depo", "malzeme", "malzemebirimi", "parti", "stokbakiye", "stokhareketi"]
 HAMMADDE = ["tedarikci", "tedarikcimalzeme", "satinalmasiparisi", "siparissatiri",
             "malkabul", "malkabulsatiri", "kalitekontrol"]
+SEVKIYAT = ["arac", "yukleme", "yuklemesatiri"]
 
 
 def izin(app, *kodlar):
@@ -29,19 +30,22 @@ class Command(BaseCommand):
         mal_kabul = model_izinleri("hammadde", ["add"], ["malkabul", "malkabulsatiri"])
         siparis_onay = izin("hammadde", "siparis_onayla")
         kalite_onay = izin("hammadde", "kalite_onay", "add_kalitekontrol")
+        sv_okuma = model_izinleri("sevkiyat", ["view"], SEVKIYAT)
+        sv_tam = model_izinleri("sevkiyat", ["view", "add", "change"], SEVKIYAT)
+        yukleme_onay = izin("sevkiyat", "yukleme_onayla")
         butce_erisim = izin("core", "butce_erisim")
         butce = butce_erisim + izin("core", "butce_duzenle")
 
         roller = {
-            "Yönetici": stok_tam + hm_tam + siparis_onay + kalite_onay + butce,
-            "Depo Sorumlusu": stok_tam + hm_okuma + mal_kabul,
+            "Yönetici": stok_tam + hm_tam + siparis_onay + kalite_onay + butce + sv_tam + yukleme_onay,
+            "Depo Sorumlusu": stok_tam + hm_okuma + mal_kabul + sv_tam + yukleme_onay,
             "Satın Alma": stok_okuma + satinalma,
             "Satın Alma Müdürü": stok_okuma + satinalma + siparis_onay,
             "Kalite Kontrol": stok_okuma + hm_okuma + kalite_onay,
-            "Üretim Planlama": stok_okuma + stok_hareket + hm_okuma,
-            "Sevkiyat Planlama": stok_okuma,
+            "Üretim Planlama": stok_okuma + stok_hareket + hm_okuma + sv_okuma,
+            "Sevkiyat Planlama": stok_okuma + sv_tam + yukleme_onay,
             "Bütçe Kullanıcısı": butce_erisim + stok_okuma,
-            "Salt Okuma": stok_okuma + hm_okuma,
+            "Salt Okuma": stok_okuma + hm_okuma + sv_okuma,
         }
         for ad, izinler in roller.items():
             grup, _ = Group.objects.get_or_create(name=ad)

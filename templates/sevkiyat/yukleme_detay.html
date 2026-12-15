@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ object.yukleme_no }} - YURT ERP{% endblock %}
+{% block content %}
+{% with y=object %}
+<div class="d-flex justify-content-between align-items-start mb-3 d-print-none">
+  <h1 class="h3">Yükleme {{ y.yukleme_no }} {% include "sevkiyat/_durum.html" %}</h1>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Yükleme listesi yazdır</button>
+    {% if y.durum == 'TASLAK' %}
+      {% if perms.sevkiyat.change_yukleme %}<a class="btn btn-outline-primary" href="{% url 'sevkiyat:yukleme_duzenle' y.pk %}">Düzenle</a>{% endif %}
+      {% if perms.sevkiyat.yukleme_onayla %}
+      <form method="post" action="{% url 'sevkiyat:yukleme_islem' y.pk 'onayla' %}" onsubmit="return confirm('Ürünler stoktan düşülecek. Onaylansın mı?')">{% csrf_token %}
+        <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Yüklendi olarak onayla</button></form>
+      {% endif %}
+    {% endif %}
+    {% if y.durum != 'IPTAL' %}{% if y.durum == 'TASLAK' and perms.sevkiyat.change_yukleme or y.durum == 'YUKLENDI' and perms.sevkiyat.yukleme_onayla %}
+      <button class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#iptal-kutu">İptal et</button>
+    {% endif %}{% endif %}
+  </div>
+</div>
+<div class="collapse mb-3 d-print-none" id="iptal-kutu"><div class="card border-danger"><div class="card-body">
+  <form method="post" action="{% url 'sevkiyat:yukleme_islem' y.pk 'iptal' %}" class="row g-2">{% csrf_token %}
+    <div class="col-md-8"><input class="form-control" name="neden" placeholder="İptal nedeni" maxlength="150"></div>
+    <div class="col-md-4"><button class="btn btn-danger">İptali onayla</button></div>
+    {% if y.durum == 'YUKLENDI' %}<div class="small text-danger">Yüklenen ürünler çıkış deposuna geri girilecektir.</div>{% endif %}
+  </form>
+</div></div></div>
+
+<h2 class="h4 d-none d-print-block">Araç yükleme listesi — {{ y.yukleme_no }}</h2>
+<div class="card mb-4"><div class="card-body"><div class="row g-3">
+  <div class="col-md-3"><div class="text-muted small">Tarih</div>{{ y.tarih|date:"d.m.Y l" }}</div>
+  <div class="col-md-3"><div class="text-muted small">Araç</div><span class="fs-5 fw-semibold">{{ y.arac.plaka }}</span> <span class="small text-muted">{{ y.arac.get_tip_display }}</span></div>
+  <div class="col-md-3"><div class="text-muted small">Şoför</div>{{ y.sofor|default:"-" }} {% if y.arac.telefon %}<span class="small text-muted">({{ y.arac.telefon }})</span>{% endif %}</div>
+  <div class="col-md-3"><div class="text-muted small">Çıkış deposu</div>{{ y.kaynak_depo }}</div>
+  <div class="col-md-3"><div class="text-muted small">Müşteri / Varış</div>{{ y.musteri|default:"-" }}</div>
+  <div class="col-md-3"><div class="text-muted small">İrsaliye no</div>{{ y.irsaliye_no|default:"-" }}</div>
+  <div class="col-md-3"><div class="text-muted small">Hazırlayan</div>{{ y.olusturan|default:"-" }}</div>
+  <div class="col-md-3"><div class="text-muted small">Onaylayan</div>{% if y.onaylayan %}{{ y.onaylayan }} · {{ y.yukleme_zamani|date:"d.m.Y H:i" }}{% else %}-{% endif %}</div>
+  {% if y.aciklama %}<div class="col-12"><div class="text-muted small">Açıklama</div>{{ y.aciklama }}</div>{% endif %}
+</div></div></div>
+
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>#</th><th>Ürün kodu</th><th>Ürün adı</th><th class="num">Miktar</th><th class="num">Ana birim</th><th class="num">Palet</th><th>Parti</th></tr></thead>
+  <tbody>{% for s in satirlar %}
+    <tr><td>{{ forloop.counter }}</td><td>{{ s.malzeme.kod }}</td><td>{{ s.malzeme.ad }}</td>
+      <td class="num">{{ s.miktar|sayi }} {{ s.birim }}</td>
+      <td class="num">{% if s.birim_id != s.malzeme.birim_id %}{{ s.ana_miktar|sayi }} {{ s.malzeme.birim }}{% else %}-{% endif %}</td>
+      <td class="num">{{ s.palet_sayisi|default:"-" }}</td>
+      <td class="small">{% if s.partiler_metni %}{{ s.partiler_metni }}{% elif s.parti %}{{ s.parti }}{% elif s.malzeme.parti_takibi %}<span class="text-muted">FEFO (onayda seçilecek)</span>{% else %}-{% endif %}</td></tr>
+  {% endfor %}</tbody>
+  <tfoot><tr class="fw-semibold"><td colspan="5" class="text-end">Toplam palet</td><td class="num">{{ y.toplam_palet|default:"-" }}{% if y.arac.kapasite_palet %} / {{ y.arac.kapasite_palet }}{% endif %}</td><td></td></tr></tfoot>
+</table></div></div>
+<div class="d-none d-print-flex justify-content-between mt-5 px-4">
+  <div>Teslim eden (depo)<br><br>..............................</div><div>Teslim alan (şoför)<br><br>..............................</div>
+</div>
+{% endwith %}
+{% endblock %}
