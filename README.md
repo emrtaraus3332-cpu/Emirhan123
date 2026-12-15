@@ -1,4 +1,4 @@
-# Gıda ERP
+# YURT ERP
 
 Gıda üretim firması için planlama uygulaması: depo/stok, hammadde, üretim,
 araç sevkiyat planlaması ve yetkili kullanıcılara açık bütçe ekranı.

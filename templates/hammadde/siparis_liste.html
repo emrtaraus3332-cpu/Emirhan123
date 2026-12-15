@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Satın alma siparişleri - Gıda ERP{% endblock %}
+{% block title %}Satın alma siparişleri - YURT ERP{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3"><h1 class="h3">Satın alma siparişleri</h1>
   {% if perms.hammadde.add_satinalmasiparisi %}<a class="btn btn-primary" href="{% url 'hammadde:siparis_ekle' %}"><i class="bi bi-plus"></i> Yeni sipariş</a>{% endif %}</div>

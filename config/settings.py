@@ -1,5 +1,5 @@
 """
-Gıda ERP - Django ayarları.
+YURT ERP - Django ayarları.
 
 Üretim ortamında DJANGO_SECRET_KEY, DJANGO_DEBUG ve DJANGO_ALLOWED_HOSTS
 ortam değişkenleri ile yapılandırılmalıdır.

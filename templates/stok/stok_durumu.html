@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load humanize %}
-{% block title %}Stok durumu - Gıda ERP{% endblock %}
+{% block title %}Stok durumu - YURT ERP{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3"><h1 class="h3">Stok durumu</h1>
   <a class="btn btn-outline-success" href="{% url 'stok:stok_durumu_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv"></i> Excel'e aktar (CSV)</a></div>
