@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Ürün kaydı - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Ürün kaydı</h1>
+<p class="text-muted mb-4">Yeni ürünün stok kartını açar; miktar girilirse aynı anda stoğa kaydeder.
+  Koli/palet gibi ek birimler ve diğer ayrıntılar için kayıttan sonra kartı düzenleyebilirsiniz.</p>
+{% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<form method="post">{% csrf_token %}
+{% with kart="kod ad tip birim kategori barkod min_stok raf_omru_gun parti_takibi giris_kontrolu" giris="giris_miktar giris_depo parti_no uretim_tarihi skt belge_no" %}
+<div class="card mb-4"><div class="card-header"><i class="bi bi-card-text"></i> Ürün bilgileri</div><div class="card-body"><div class="row g-3">
+  {% for field in form %}{% if field.name in kart.split %}{% include "stok/_alan.html" %}{% endif %}{% endfor %}
+</div></div></div>
+<div class="card mb-4"><div class="card-header"><i class="bi bi-box-arrow-in-down"></i> Stoğa giriş <span class="text-muted small">(isteğe bağlı)</span></div><div class="card-body"><div class="row g-3">
+  {% for field in form %}{% if field.name in giris.split %}{% include "stok/_alan.html" %}{% endif %}{% endfor %}
+</div></div></div>
+{% endwith %}
+<button class="btn btn-primary">Kaydet</button>
+<button class="btn btn-outline-primary" name="devam" value="1">Kaydet ve yeni ürün</button>
+<a class="btn btn-link" href="{% url 'stok:malzeme_liste' %}">Vazgeç</a>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const pt = document.getElementById("id_parti_takibi");
+  function guncelle() {
+    ["alan-parti_no", "alan-uretim_tarihi", "alan-skt"].forEach(function (id) {
+      document.getElementById(id).style.display = pt.checked ? "" : "none";
+    });
+  }
+  pt.addEventListener("change", guncelle);
+  guncelle();
+})();
+</script>
+{% endblock %}

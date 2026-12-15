@@ -217,3 +217,91 @@ class SayimForm(BirimSecimMixin, BootstrapMixin, forms.Form):
             self.add_error("parti", "Seçilen parti bu malzemeye ait değil.")
         self._birim_dogrula(data)
         return data
+
+
+class ExcelAktarimForm(BootstrapMixin, forms.Form):
+    dosya = forms.FileField(
+        label="Excel dosyası (.xlsx)",
+        help_text="Sütunlar: STOK_KODU, STOK_ADI, MIKTAR, BIRIM",
+        widget=forms.ClearableFileInput(attrs={"accept": ".xlsx"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._bootstrap()
+
+    def clean_dosya(self):
+        f = self.cleaned_data["dosya"]
+        if not f.name.lower().endswith(".xlsx"):
+            raise forms.ValidationError("Yalnızca .xlsx dosyaları desteklenir.")
+        if f.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Dosya 10 MB'tan büyük olamaz.")
+        return f
+
+
+class ExcelOnayForm(BootstrapMixin, forms.Form):
+    stok_aktar = forms.BooleanField(
+        label="Miktarları stok olarak aktar", required=False, initial=True,
+        help_text="Seçilen depodaki stok Excel'deki miktara getirilir (tekrar aktarımda çift giriş olmaz).",
+    )
+    depo = forms.ModelChoiceField(
+        label="Depo", queryset=Depo.objects.filter(aktif=True), required=False,
+        help_text="Yeni kartların varsayılan deposu da bu olur.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._bootstrap()
+
+    def clean(self):
+        d = super().clean()
+        if d.get("stok_aktar") and not d.get("depo"):
+            self.add_error("depo", "Stok aktarmak için depo seçiniz.")
+        return d
+
+
+class UrunKayitForm(BootstrapMixin, forms.ModelForm):
+    """Tek ekranda yeni ürün kartı + (isteğe bağlı) ilk stok girişi."""
+
+    giris_miktar = forms.DecimalField(
+        label="Stoğa giriş miktarı", max_digits=14, decimal_places=3, min_value=0, required=False,
+        help_text="Boş bırakılırsa yalnızca ürün kartı açılır.",
+    )
+    giris_depo = forms.ModelChoiceField(
+        label="Giriş deposu", queryset=Depo.objects.filter(aktif=True), required=False
+    )
+    parti_no = forms.CharField(label="Parti / Lot no", max_length=50, required=False)
+    uretim_tarihi = forms.DateField(
+        label="Üretim tarihi", required=False, widget=forms.DateInput(attrs={"type": "date"})
+    )
+    skt = forms.DateField(
+        label="SKT / TETT", required=False, widget=forms.DateInput(attrs={"type": "date"}),
+        help_text="Boşsa üretim tarihi + raf ömründen hesaplanır.",
+    )
+    belge_no = forms.CharField(label="Belge no", max_length=50, required=False)
+
+    class Meta:
+        model = Malzeme
+        fields = [
+            "kod", "ad", "tip", "birim", "kategori", "barkod", "min_stok",
+            "raf_omru_gun", "parti_takibi", "giris_kontrolu",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["parti_takibi"].initial = False
+        self.fields["giris_kontrolu"].initial = False
+        self._bootstrap()
+
+    def clean(self):
+        d = super().clean()
+        miktar = d.get("giris_miktar")
+        if miktar:
+            if not d.get("giris_depo"):
+                self.add_error("giris_depo", "Stok girişi için depo seçiniz.")
+            if d.get("parti_takibi") and not d.get("parti_no"):
+                self.add_error("parti_no", "Parti takipli ürün için parti no zorunludur.")
+        u, s = d.get("uretim_tarihi"), d.get("skt")
+        if u and s and s < u:
+            self.add_error("skt", "SKT üretim tarihinden önce olamaz.")
+        return d

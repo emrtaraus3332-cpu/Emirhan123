@@ -9,7 +9,7 @@
     <td><a href="{{ r.mal_kabul.get_absolute_url }}">{{ r.mal_kabul.kabul_no }}</a></td><td>{{ r.mal_kabul.tarih|date:"d.m.Y H:i" }}</td>
     <td>{{ r.mal_kabul.tedarikci.unvan }}</td><td>{{ r.malzeme }}</td><td>{{ r.parti.parti_no|default:"-" }}</td><td>{{ r.parti.skt|date:"d.m.Y" }}</td>
     <td class="num">{% with y=r.kalan_raf_omru_yuzde %}{% if y is not None %}<span class="{% if y < 50 %}text-danger fw-semibold{% elif y < 67 %}text-warning{% endif %}">%{{ y }}</span>{% endif %}{% endwith %}</td>
-    <td class="num">{{ r.ana_miktar|floatformat:"-3"|intcomma }} {{ r.malzeme.birim }}</td>
+    <td class="num">{{ r.ana_miktar|sayi }} {{ r.malzeme.birim }}</td>
     <td>{% if perms.hammadde.kalite_onay %}<a class="btn btn-sm btn-warning" href="{% url 'hammadde:kalite_kontrol' r.pk %}">Kontrol et</a>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="9" class="text-muted">Bekleyen kalite kontrolü yok.</td></tr>{% endfor %}</tbody></table></div></div>
 {% endblock %}

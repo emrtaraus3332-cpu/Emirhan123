@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }} - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">{{ baslik }}</h1>
+<form method="post" id="yukleme-form">{% csrf_token %}
+<div class="card mb-4"><div class="card-header"><i class="bi bi-truck"></i> Araç ve sefer bilgileri</div><div class="card-body">{% include "_form_alanlari.html" %}</div></div>
+<div class="card mb-4"><div class="card-header"><i class="bi bi-box-seam"></i> Araca yüklenen ürünler</div><div class="card-body">
+  <p class="small text-muted mb-2">Birim boşsa ürünün ana birimi kullanılır. Parti "Otomatik (FEFO)" bırakılırsa son kullanma tarihi en yakın parti önce düşülür.
+    Satırın altında seçili depodaki mevcut stok gösterilir.</p>
+  {% include "_formset_tablo.html" %}
+</div></div>
+<button class="btn btn-outline-primary" name="taslak" value="1"><i class="bi bi-save"></i> Taslak kaydet</button>
+{% if perms.sevkiyat.yukleme_onayla %}
+<button class="btn btn-success" name="onayla" value="1" onclick="return confirm('Yükleme onaylanacak ve ürünler stoktan düşülecek. Devam edilsin mi?')"><i class="bi bi-check2-circle"></i> Kaydet ve yüklendi olarak onayla</button>
+{% endif %}
+<a class="btn btn-link" href="{% url 'sevkiyat:yukleme_liste' %}">Vazgeç</a>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById("yukleme-form");
+  const depo = document.getElementById("id_kaynak_depo");
+  const apiUrl = "{% url 'stok:api_partiler' %}";
+
+  async function satirYukle(satir) {
+    const malzeme = satir.querySelector(".satir-malzeme");
+    const birim = satir.querySelector(".satir-birim");
+    const parti = satir.querySelector(".satir-parti");
+    let bilgi = satir.querySelector(".stok-bilgi");
+    if (!bilgi) {
+      bilgi = document.createElement("div");
+      bilgi.className = "stok-bilgi small text-muted mt-1";
+      malzeme.parentNode.appendChild(bilgi);
+    }
+    if (!malzeme.value) { bilgi.textContent = ""; return; }
+    const istek = String(Date.now() + Math.random());
+    satir.dataset.istek = istek;
+    const p = new URLSearchParams({ malzeme: malzeme.value });
+    if (depo.value) p.set("depo", depo.value);
+    const r = await fetch(apiUrl + "?" + p);
+    if (!r.ok || satir.dataset.istek !== istek) return;
+    const v = await r.json();
+
+    const seciliBirim = birim.value;
+    birim.innerHTML = "";
+    v.birimler.forEach(function (b, i) {
+      const o = new Option(i === 0 ? b.kod : b.kod + " (=" + b.katsayi + " " + v.birim + ")", b.id);
+      if (String(b.id) === seciliBirim) o.selected = true;
+      birim.add(o);
+    });
+
+    const seciliParti = parti.value;
+    parti.innerHTML = "";
+    parti.add(new Option(v.parti_takibi ? "Otomatik (FEFO)" : "— yok —", ""));
+    if (v.parti_takibi && depo.value) {
+      v.partiler.forEach(function (x) {
+        const o = new Option(x.etiket, x.id);
+        if (String(x.id) === seciliParti) o.selected = true;
+        parti.add(o);
+      });
+    }
+    parti.disabled = !v.parti_takibi;
+
+    if (!depo.value) bilgi.textContent = "Mevcut stoğu görmek için çıkış deposunu seçin.";
+    else {
+      bilgi.textContent = "Depoda: " + Number(v.depo_miktar).toLocaleString("tr-TR", { maximumFractionDigits: 3 }) + " " + v.birim;
+      bilgi.classList.toggle("text-danger", Number(v.depo_miktar) <= 0);
+    }
+  }
+
+  function tumSatirlar() {
+    form.querySelectorAll(".formset-tablo tbody tr").forEach(function (tr) {
+      if (tr.querySelector(".satir-malzeme")) satirYukle(tr);
+    });
+  }
+  form.addEventListener("change", function (e) {
+    if (e.target.classList.contains("satir-malzeme")) satirYukle(e.target.closest("tr"));
+  });
+  depo.addEventListener("change", tumSatirlar);
+  // Gönderirken devre dışı parti seçimleri de boş değer olarak gitsin
+  form.addEventListener("submit", function () {
+    form.querySelectorAll(".satir-parti").forEach(function (s) { s.disabled = false; });
+  });
+  tumSatirlar();
+})();
+</script>
+{% endblock %}

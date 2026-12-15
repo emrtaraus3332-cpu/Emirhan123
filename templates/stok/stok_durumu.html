@@ -18,7 +18,7 @@
       <td><a href="{{ b.malzeme.get_absolute_url }}">{{ b.malzeme.kod }}</a> {{ b.malzeme.ad }}</td>
       <td>{{ b.malzeme.get_tip_display }}</td><td>{{ b.depo.kod }}</td>
       <td>{{ b.parti.parti_no|default:"-" }}</td><td>{{ b.parti.skt|date:"d.m.Y" }}</td>
-      <td class="num">{{ b.miktar|floatformat:"-3"|intcomma }} {{ b.malzeme.birim }}</td></tr>
+      <td class="num">{{ b.miktar|sayi }} {{ b.malzeme.birim }}</td></tr>
   {% empty %}<tr><td colspan="6" class="text-muted">Stok kaydı yok.</td></tr>{% endfor %}</tbody>
 </table></div></div>
 {% endblock %}

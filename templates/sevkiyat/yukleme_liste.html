@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Araç yüklemeleri - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">Araç yüklemeleri</h1>
+  {% if perms.sevkiyat.add_yukleme %}<a class="btn btn-primary" href="{% url 'sevkiyat:yukleme_ekle' %}"><i class="bi bi-plus"></i> Yeni yükleme</a>{% endif %}</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-3"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Yükleme/irsaliye no, müşteri, ürün"></div>
+  <div class="col-md-2"><select class="form-select" name="arac"><option value="">Tüm araçlar</option>
+    {% for a in araclar %}<option value="{{ a.pk }}" {% if request.GET.arac == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.plaka }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="durum"><option value="">Tüm durumlar</option>
+    {% for v, l in durumlar %}<option value="{{ v }}" {% if request.GET.durum == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input class="form-control" type="date" name="baslangic" value="{{ request.GET.baslangic }}" title="Başlangıç"></div>
+  <div class="col-md-2"><input class="form-control" type="date" name="bitis" value="{{ request.GET.bitis }}" title="Bitiş"></div>
+  <div class="col-md-1"><button class="btn btn-outline-secondary">Filtrele</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Yükleme no</th><th>Tarih</th><th>Araç</th><th>Şoför</th><th>Müşteri / Varış</th><th>İrsaliye</th><th>Depo</th><th class="num">Kalem</th><th class="num">Palet</th><th>Durum</th></tr></thead>
+  <tbody>{% for y in object_list %}
+    <tr><td><a href="{{ y.get_absolute_url }}">{{ y.yukleme_no }}</a></td><td>{{ y.tarih|date:"d.m.Y" }}</td>
+      <td class="fw-semibold">{{ y.arac.plaka }}</td><td>{{ y.sofor|default:"-" }}</td><td>{{ y.musteri|default:"-" }}</td>
+      <td>{{ y.irsaliye_no|default:"-" }}</td><td>{{ y.kaynak_depo.kod }}</td><td class="num">{{ y.kalem }}</td><td class="num">{{ y.palet|default:"-" }}</td>
+      <td>{% include "sevkiyat/_durum.html" %}</td></tr>
+  {% empty %}<tr><td colspan="10" class="text-muted">Kayıt yok.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include "stok/_sayfalama.html" %}
+{% endblock %}

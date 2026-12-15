@@ -2,6 +2,19 @@
 {% block title %}Panel - Gıda ERP{% endblock %}
 {% block content %}
 <h1 class="h3 mb-4">Panel</h1>
+{% if sevkiyat %}
+<div class="card mb-4 border-primary"><div class="card-body d-flex flex-wrap align-items-center gap-4">
+  <div><i class="bi bi-truck fs-2 text-primary"></i></div>
+  <div><div class="text-muted small">Bugün yüklenen araç</div><div class="kart-sayi">{{ sevkiyat.arac_sayisi }}</div></div>
+  <div><div class="text-muted small">Sefer</div><div class="kart-sayi">{{ sevkiyat.yukleme_sayisi }}{% if sevkiyat.taslak_sayisi %} <span class="fs-6 text-warning">+{{ sevkiyat.taslak_sayisi }} planlı</span>{% endif %}</div></div>
+  <div><div class="text-muted small">Palet</div><div class="kart-sayi">{{ sevkiyat.toplam_palet }}</div></div>
+  <div><div class="text-muted small">Yüklenen miktar</div>{% for b, m in sevkiyat.birim_toplamlari %}<div class="fw-semibold">{{ m|sayi }} {{ b }}</div>{% empty %}<div class="kart-sayi">0</div>{% endfor %}</div>
+  <div class="ms-auto d-flex gap-2">
+    {% if perms.sevkiyat.add_yukleme %}<a class="btn btn-primary" href="{% url 'sevkiyat:yukleme_ekle' %}"><i class="bi bi-plus"></i> Araç yüklemesi</a>{% endif %}
+    <a class="btn btn-outline-primary" href="{% url 'sevkiyat:gunluk_rapor' %}">Günlük rapor</a>
+  </div>
+</div></div>
+{% endif %}
 {% if perms.stok.view_stokbakiye %}
 <div class="row g-3 mb-4">
   <div class="col-md-3"><div class="card"><div class="card-body">
@@ -15,6 +28,7 @@
 </div>
 {% if perms.stok.add_stokhareketi %}
 <div class="mb-4 d-flex flex-wrap gap-2">
+  {% if perms.stok.add_malzeme %}<a class="btn btn-outline-success" href="{% url 'stok:urun_kayit' %}"><i class="bi bi-plus-circle"></i> Ürün kaydı</a>{% endif %}
   <a class="btn btn-success" href="{% url 'stok:hareket_ekle' 'GIRIS' %}"><i class="bi bi-box-arrow-in-down"></i> Stok girişi</a>
   <a class="btn btn-primary" href="{% url 'stok:hareket_ekle' 'CIKIS' %}"><i class="bi bi-box-arrow-up"></i> Stok çıkışı</a>
   <a class="btn btn-info" href="{% url 'stok:hareket_ekle' 'TRANSFER' %}"><i class="bi bi-arrow-left-right"></i> Transfer</a>

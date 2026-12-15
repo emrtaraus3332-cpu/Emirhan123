@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "core",
     "stok",
     "hammadde",
+    "sevkiyat",
 ]
 
 MIDDLEWARE = [
@@ -62,6 +63,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.moduller",
             ],
+            "builtins": ["core.templatetags.sayi"],
         },
     },
 ]
@@ -91,6 +93,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Excel yükleme (multipart) alan sınırı
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

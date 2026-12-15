@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Excel'den aktarım - Gıda ERP{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Excel'den ürün ve stok aktarımı</h1>
+{% if not satirlar %}
+<div class="card"><div class="card-body">
+  <p>Excel dosyasının ilk sayfasında şu sütunlar bulunmalı: <code>STOK_KODU</code>, <code>STOK_ADI</code>, <code>MIKTAR</code>, <code>BIRIM</code>.
+    Önce önizleme gösterilir; onaylamadan hiçbir şey kaydedilmez.</p>
+  <ul class="small text-muted">
+    <li>Sistemde olmayan stok kodları için yeni ürün kartı açılır, var olanların adı güncellenir.</li>
+    <li>Ürün tipi koddan tahmin edilir (H… hammadde; TK, TV, T…, KK, PLASTİK… ambalaj; PLT, P… yardımcı malzeme). Gerekirse kartta değiştirin.</li>
+    <li>Birimler: AD → ADET, KG → KG. Sistemde olmayan birim otomatik eklenir.</li>
+  </ul>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% include "_form_alanlari.html" %}
+    <button class="btn btn-primary mt-3"><i class="bi bi-eye"></i> Önizle</button>
+  </form>
+</div></div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Dosya</div><div class="fw-semibold text-truncate">{{ dosya_adi }}</div></div></div></div>
+  <div class="col-md-3"><div class="card border-success"><div class="card-body"><div class="text-muted small">Yeni ürün</div><div class="kart-sayi text-success">{{ yeni }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Sistemde mevcut</div><div class="kart-sayi">{{ mevcut }}</div></div></div></div>
+  <div class="col-md-3"><div class="card border-danger"><div class="card-body"><div class="text-muted small">Hatalı (atlanacak)</div><div class="kart-sayi text-danger">{{ hatali }}</div></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+<form method="post">{% csrf_token %}
+  {% with form=onay %}{% include "_form_alanlari.html" %}{% endwith %}
+  <div class="mt-3">
+    <button class="btn btn-success" name="onayla" value="1"><i class="bi bi-check2-circle"></i> Aktarımı onayla</button>
+    <a class="btn btn-link" href="{% url 'stok:excel_aktar' %}">Başka dosya seç</a>
+  </div>
+</form>
+</div></div>
+<div class="card"><div class="table-responsive" style="max-height: 60vh"><table class="table table-sm table-hover mb-0">
+  <thead class="sticky-top bg-white"><tr><th>#</th><th>Stok kodu</th><th>Stok adı</th><th>Tip (tahmin)</th><th class="num">Miktar</th><th>Birim</th><th>Durum</th></tr></thead>
+  <tbody>{% for s in satirlar %}
+    <tr class="{% if s.durum == 'HATA' %}table-danger{% endif %}">
+      <td class="text-muted">{{ s.satir_no }}</td><td>{{ s.kod }}</td><td>{{ s.ad }}</td><td>{{ s.tip_adi }}</td>
+      <td class="num">{% if s.miktar_goster is None %}-{% else %}{{ s.miktar_goster|sayi }}{% endif %}</td><td>{{ s.birim }}</td>
+      <td>{% if s.durum == 'YENI' %}<span class="badge bg-success">Yeni</span>{% elif s.durum == 'MEVCUT' %}<span class="badge bg-secondary">Mevcut</span>{% else %}<span class="badge bg-danger">Hata</span> <span class="small">{{ s.hata }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}

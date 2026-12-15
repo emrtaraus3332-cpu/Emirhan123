@@ -6,7 +6,7 @@
   <div class="col-md-4"><b>Malzeme:</b> {{ satir.malzeme }}</div>
   <div class="col-md-3"><b>Lot:</b> {{ satir.parti.parti_no|default:"-" }}</div>
   <div class="col-md-3"><b>SKT:</b> {{ satir.parti.skt|date:"d.m.Y"|default:"-" }}{% with y=satir.kalan_raf_omru_yuzde %}{% if y is not None %} (kalan raf ömrü %{{ y }}){% endif %}{% endwith %}</div>
-  <div class="col-md-2"><b>Miktar:</b> {{ satir.ana_miktar|floatformat:"-3"|intcomma }} {{ satir.malzeme.birim }}</div>
+  <div class="col-md-2"><b>Miktar:</b> {{ satir.ana_miktar|sayi }} {{ satir.malzeme.birim }}</div>
   <div class="col-md-4"><b>Kabul:</b> {{ satir.mal_kabul.kabul_no }} · {{ satir.mal_kabul.tedarikci.unvan }}</div>
   <div class="col-md-3"><b>Araç sıcaklığı:</b> {{ satir.mal_kabul.arac_sicaklik|default_if_none:"-" }} °C</div>
   <div class="col-md-5"><b>Saklama koşulu:</b> {{ satir.malzeme.saklama_kosulu|default:"-" }}</div>

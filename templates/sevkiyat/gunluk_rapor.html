@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Günlük yükleme raporu - Gıda ERP{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 d-print-none">
+  <h1 class="h3 mb-0">Günlük yükleme raporu</h1>
+  <form class="d-flex gap-2 align-items-center">
+    <a class="btn btn-outline-secondary" href="?tarih={{ onceki|date:'Y-m-d' }}{% if taslaklar %}&taslak=1{% endif %}" title="Önceki gün"><i class="bi bi-chevron-left"></i></a>
+    <input class="form-control" type="date" name="tarih" value="{{ tarih|date:'Y-m-d' }}" onchange="this.form.submit()">
+    <a class="btn btn-outline-secondary" href="?tarih={{ sonraki|date:'Y-m-d' }}{% if taslaklar %}&taslak=1{% endif %}" title="Sonraki gün"><i class="bi bi-chevron-right"></i></a>
+    {% if tarih != bugun %}<a class="btn btn-link" href="?">Bugün</a>{% endif %}
+    <div class="form-check text-nowrap ms-2"><input class="form-check-input" type="checkbox" name="taslak" value="1" id="taslak" {% if taslaklar %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label" for="taslak">Planlananları da göster</label></div>
+  </form>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{% url 'sevkiyat:gunluk_rapor_csv' %}?tarih={{ tarih|date:'Y-m-d' }}"><i class="bi bi-file-earmark-excel"></i> Excel (CSV)</a>
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i></button>
+    {% if perms.sevkiyat.add_yukleme %}<a class="btn btn-primary" href="{% url 'sevkiyat:yukleme_ekle' %}?tarih={{ tarih|date:'Y-m-d' }}"><i class="bi bi-plus"></i> Yükleme</a>{% endif %}
+  </div>
+</div>
+<h2 class="h5 mb-3">{{ tarih|date:"d F Y, l" }}</h2>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Yüklenen araç</div><div class="kart-sayi">{{ arac_sayisi }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Yükleme (sefer)</div><div class="kart-sayi">{{ yukleme_sayisi }}</div>{% if taslak_sayisi %}<div class="small text-warning">+ {{ taslak_sayisi }} planlanan</div>{% endif %}</div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Toplam palet</div><div class="kart-sayi">{{ toplam_palet }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted small">Yüklenen toplam miktar</div>
+    {% for b, m in birim_toplamlari %}<div class="fw-semibold fs-5">{{ m|sayi }} {{ b }}</div>{% empty %}<div class="kart-sayi">0</div>{% endfor %}</div></div></div>
+</div>
+
+<div class="card mb-4"><div class="card-header fw-semibold"><i class="bi bi-boxes"></i> Gün içinde yüklenen ürünler (toplam)</div>
+<div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Ürün kodu</th><th>Ürün adı</th><th class="num">Toplam miktar</th><th class="num">Palet</th><th class="num">Araç sayısı</th></tr></thead>
+  <tbody>{% for u in urunler %}<tr><td>{{ u.kod }}</td><td>{{ u.ad }}</td><td class="num fw-semibold">{{ u.miktar|sayi }} {{ u.birim }}</td><td class="num">{{ u.palet|default:"-" }}</td><td class="num">{{ u.arac_sayisi }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">Bu tarihte onaylanmış yükleme yok.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+
+<h2 class="h5 mb-3"><i class="bi bi-truck"></i> Araç bazında yükler</h2>
+<div class="row g-3">
+{% for a in araclar %}
+  <div class="col-xl-6"><div class="card h-100">
+    <div class="card-header d-flex justify-content-between">
+      <span><span class="fw-semibold fs-5">{{ a.arac.plaka }}</span> <span class="text-muted small">{{ a.arac.get_tip_display }}{% if a.arac.firma %} · {{ a.arac.firma }}{% endif %}</span></span>
+      <span class="small">{{ a.yuklemeler|length }} sefer{% if a.toplam_palet %} · {{ a.toplam_palet }} palet{% endif %}
+        {% if a.doluluk is not None %}<span class="badge {% if a.doluluk > 100 %}bg-danger{% else %}bg-info text-dark{% endif %}">%{{ a.doluluk }} dolu</span>{% endif %}</span>
+    </div>
+    <div class="card-body p-0">
+    {% for y in a.yuklemeler %}
+      <div class="px-3 pt-2 small d-flex justify-content-between align-items-start {% if not forloop.first %}border-top{% endif %}">
+        <span><a href="{{ y.get_absolute_url }}">{{ y.yukleme_no }}</a> · {{ y.sofor|default:"şoför yok" }}{% if y.musteri %} → <strong>{{ y.musteri }}</strong>{% endif %}{% if y.irsaliye_no %} · İrs: {{ y.irsaliye_no }}{% endif %}</span>
+        <span class="ms-2 text-nowrap">{% include "sevkiyat/_durum.html" %}</span>
+      </div>
+      <table class="table table-sm mb-0"><tbody>
+        {% for s in y.satirlar.all %}<tr><td class="ps-3 text-muted small" style="width:28%">{{ s.malzeme.kod }}</td><td class="small">{{ s.malzeme.ad }}{% if s.partiler_metni %}<div class="text-muted">Parti: {{ s.partiler_metni }}</div>{% endif %}</td>
+          <td class="num small text-nowrap">{{ s.miktar|sayi }} {{ s.birim }}{% if s.palet_sayisi %}<div class="text-muted">{{ s.palet_sayisi }} plt</div>{% endif %}</td></tr>{% endfor %}
+      </tbody></table>
+    {% endfor %}
+    </div>
+  </div></div>
+{% empty %}
+  <div class="col-12 text-muted">Bu tarihte araç yüklemesi yok.</div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -4,8 +4,8 @@
   <tbody>
   {% for k in kritikler %}
     <tr><td><a href="{{ k.malzeme.get_absolute_url }}">{{ k.malzeme }}</a></td>
-      <td class="num text-danger">{{ k.toplam|floatformat:"-3"|intcomma }} {{ k.malzeme.birim }}</td>
-      <td class="num">{{ k.malzeme.min_stok|floatformat:"-3"|intcomma }}</td></tr>
+      <td class="num text-danger">{{ k.toplam|sayi }} {{ k.malzeme.birim }}</td>
+      <td class="num">{{ k.malzeme.min_stok|sayi }}</td></tr>
   {% empty %}<tr><td colspan="3" class="text-muted">Kritik seviyede malzeme yok.</td></tr>{% endfor %}
   </tbody>
 </table>

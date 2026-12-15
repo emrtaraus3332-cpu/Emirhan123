@@ -1,4 +1,5 @@
 import csv
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
@@ -12,8 +13,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from . import services
-from .forms import DepoForm, HareketForm, MalzemeBirimiFormSet, MalzemeForm, SayimForm
+from . import ice_aktarma, services
+from .forms import (
+    DepoForm,
+    ExcelAktarimForm,
+    ExcelOnayForm,
+    HareketForm,
+    MalzemeBirimiFormSet,
+    MalzemeForm,
+    SayimForm,
+    UrunKayitForm,
+)
 from .models import Depo, Malzeme, Parti, StokBakiye, StokHareketi
 
 Tip = StokHareketi.Tip
@@ -143,6 +153,129 @@ class MalzemeDetay(Yetki, DetailView):
             "parti", "kaynak_depo", "hedef_depo", "kullanici"
         )[:100]
         return ctx
+
+
+# --- Ürün kaydı (kart + ilk stok girişi) ------------------------------------
+
+
+@login_required
+@permission_required("stok.add_malzeme", raise_exception=True)
+def urun_kayit(request):
+    form = UrunKayitForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        miktar = d.get("giris_miktar")
+        if miktar and not request.user.has_perm("stok.add_stokhareketi"):
+            form.add_error("giris_miktar", "Stok girişi yapma yetkiniz yok.")
+        else:
+            try:
+                with transaction.atomic():
+                    malzeme = form.save(commit=False)
+                    malzeme.varsayilan_depo = d.get("giris_depo")
+                    malzeme.save()
+                    if miktar:
+                        parti = None
+                        if malzeme.parti_takibi:
+                            parti = services.parti_bul_veya_olustur(
+                                malzeme=malzeme, parti_no=d["parti_no"],
+                                uretim_tarihi=d.get("uretim_tarihi"), skt=d.get("skt"),
+                            )
+                        services.hareket_kaydet(
+                            tip=Tip.GIRIS, malzeme=malzeme, parti=parti,
+                            hedef_depo=d["giris_depo"], miktar=miktar,
+                            belge_no=d.get("belge_no", ""), aciklama="Ürün kaydı ile ilk giriş",
+                            kullanici=request.user,
+                        )
+            except ValidationError as e:
+                for msg in e.messages:
+                    form.add_error(None, msg)
+            else:
+                ek = f", {services.sade_miktar(miktar)} {malzeme.birim} stoğa girildi" if miktar else ""
+                messages.success(request, f"{malzeme} kaydedildi{ek}.")
+                if "devam" in request.POST:
+                    return redirect("stok:urun_kayit")
+                return redirect(malzeme.get_absolute_url())
+    return render(request, "stok/urun_kayit.html", {"form": form})
+
+
+# --- Excel'den aktarım ------------------------------------------------------
+
+AKTARIM_OTURUM = "excel_aktarim"
+
+
+@login_required
+@permission_required("stok.add_malzeme", raise_exception=True)
+def excel_aktar(request):
+    if request.method == "POST" and "onayla" in request.POST:
+        veri = request.session.get(AKTARIM_OTURUM)
+        if not veri:
+            messages.error(request, "Önizleme süresi doldu; dosyayı tekrar yükleyin.")
+            return redirect("stok:excel_aktar")
+        satirlar = ice_aktarma.satirlari_yukle(veri["satirlar"])
+        onay = ExcelOnayForm(request.POST)
+        if onay.is_valid():
+            d = onay.cleaned_data
+            if d["stok_aktar"] and not request.user.has_perm("stok.add_stokhareketi"):
+                onay.add_error("stok_aktar", "Stok girişi yapma yetkiniz yok.")
+            else:
+                try:
+                    sonuc = ice_aktarma.ice_aktar(
+                        satirlar, depo=d.get("depo"), stok_aktar=d["stok_aktar"],
+                        kullanici=request.user,
+                    )
+                except ValidationError as e:
+                    for msg in e.messages:
+                        onay.add_error(None, msg)
+                else:
+                    del request.session[AKTARIM_OTURUM]
+                    messages.success(
+                        request,
+                        f"Aktarım tamamlandı: {sonuc.yeni} yeni ürün, {sonuc.guncellenen} ad güncellendi, "
+                        f"{sonuc.stok_giris} açılış girişi, {sonuc.stok_duzeltme} stok düzeltmesi, "
+                        f"{sonuc.degismeyen_stok} stok zaten güncel.",
+                    )
+                    for h in sonuc.hatalar[:20]:
+                        messages.warning(request, h)
+                    if len(sonuc.hatalar) > 20:
+                        messages.warning(request, f"... ve {len(sonuc.hatalar) - 20} uyarı daha.")
+                    return redirect("stok:malzeme_liste")
+        return render(request, "stok/excel_aktar.html", _onizleme_ctx(satirlar, veri["dosya"], onay))
+
+    form = ExcelAktarimForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            satirlar = ice_aktarma.excel_oku(form.cleaned_data["dosya"])
+        except ValidationError as e:
+            for msg in e.messages:
+                form.add_error("dosya", msg)
+        else:
+            if not satirlar:
+                form.add_error("dosya", "Dosyada aktarılacak satır bulunamadı.")
+            else:
+                dosya_adi = form.cleaned_data["dosya"].name
+                request.session[AKTARIM_OTURUM] = {
+                    "dosya": dosya_adi, "satirlar": ice_aktarma.satirlari_sakla(satirlar)
+                }
+                return render(
+                    request, "stok/excel_aktar.html",
+                    _onizleme_ctx(satirlar, dosya_adi, ExcelOnayForm()),
+                )
+    return render(request, "stok/excel_aktar.html", {"form": form})
+
+
+def _onizleme_ctx(satirlar, dosya_adi, onay):
+    tip_adlari = dict(Malzeme.Tip.choices)
+    for s in satirlar:
+        s.tip_adi = tip_adlari.get(s.tip, s.tip)
+        s.miktar_goster = s.miktar_dec
+    return {
+        "satirlar": satirlar,
+        "dosya_adi": dosya_adi,
+        "onay": onay,
+        "yeni": sum(s.durum == "YENI" for s in satirlar),
+        "mevcut": sum(s.durum == "MEVCUT" for s in satirlar),
+        "hatali": sum(s.durum == "HATA" for s in satirlar),
+    }
 
 
 # --- Hareketler -------------------------------------------------------------
@@ -377,9 +510,16 @@ def api_partiler(request):
                     "miktar": str(b.miktar),
                 }
             )
+    depo_miktar = None
+    if depo_id:
+        depo_miktar = StokBakiye.objects.filter(malzeme=malzeme, depo_id=depo_id).aggregate(
+            t=Sum("miktar")
+        )["t"] or Decimal("0")
+        depo_miktar = f"{services.sade_miktar(depo_miktar):f}"
     return JsonResponse(
         {
             "parti_takibi": malzeme.parti_takibi,
+            "depo_miktar": depo_miktar,
             "birim": malzeme.birim.kod,
             "birimler": [
                 {"id": b.pk, "kod": b.kod, "katsayi": f"{k.normalize():f}"}
